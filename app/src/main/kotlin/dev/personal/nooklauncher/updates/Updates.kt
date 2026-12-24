@@ -1,11 +1,15 @@
 package dev.personal.nooklauncher.updates
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.R
@@ -44,8 +48,8 @@ object Updates {
     /** The Wi-Fi comes and goes, usually within half a minute. */
     private const val WAIT_MS = 5000L
     private const val TELL_MS = 2500L
-    /** SuperSU may ask first, and Android takes a while to prepare a new version. */
-    private const val INSTALL_MS = 4 * 60_000
+    /** SuperSU asks first. */
+    private const val INSTALL_MS = 60_000
 
     enum class Step { NONE, LOOKING, FETCHING, INSTALLING }
 
@@ -141,25 +145,31 @@ object Updates {
 
     // ---------- installing ----------
 
-    /** Ends with the launcher closed and opened again, or the Nook restarted; [problem] says why if not. */
+    /** Whether Android lets the launcher hand it a new version: "Unknown sources" in its settings. */
+    val isAllowed get() = Settings.Global.getInt(context.contentResolver, Settings.Global.INSTALL_NON_MARKET_APPS, 0) == 1
+
+    /**
+     * The launcher first, through Android's own installer, which asks once more. The status bar app is a part of the
+     * system, so it needs root and a restart. When both are new, it is offered again afterwards.
+     */
     fun install() {
         val release = found ?: return
+        val build = release.launcher ?: release.bar ?: return
         if (step != Step.NONE) return
         percent = 0
         go(Step.FETCHING) {
             awake.hold(AWAKE_MS)
             try {
-                val launcher = release.launcher
-                val all = listOfNotNull(launcher, release.bar)
-                val total = all.sumOf { it.size }
-                val files = all.map { build -> fetch(build, total, all.takeWhile { it !== build }.sumOf { it.size }) }
-                all.zip(files).forEach { (build, file) -> check(file, if (build === launcher) context.packageName else BAR, build) }
-                main.post {
-                    step = Step.INSTALLING
-                    listener?.invoke()
+                val file = fetch(build)
+                check(file, if (build === release.launcher) context.packageName else BAR, build)
+                if (build === release.launcher) main.post { hand(file) } else {
+                    main.post {
+                        step = Step.INSTALLING
+                        listener?.invoke()
+                    }
+                    awake.hold(INSTALL_MS + AWAKE_MS)
+                    replaceBar(file)
                 }
-                awake.hold(INSTALL_MS + AWAKE_MS)
-                put(if (launcher == null) null else files.first(), if (release.bar == null) null else files.last())
             } finally {
                 awake.release()
             }
@@ -169,7 +179,7 @@ object Updates {
     private fun folder() = File(context.filesDir, "updates")
 
     /** What has arrived is kept until the launcher starts again, and the next try goes on from there. */
-    private fun fetch(build: Build, total: Long, before: Long): File {
+    private fun fetch(build: Build): File {
         val folder = folder().apply { mkdirs() }
         val file = File(folder, "${build.sha256}.apk")
         if (build.size - file.length() > folder.usableSpace) throw Problem("Not enough space on the Nook.")
@@ -177,7 +187,7 @@ object Updates {
         while (file.length() < build.size) {
             val had = file.length()
             try {
-                receive(build, file) { tell(((before + it) * 100 / total).toInt()) }
+                receive(build, file) { tell((it * 100 / build.size).toInt()) }
             } catch (e: Problem) {
                 if (online(context)) throw e
                 if (++tries >= TRIES) throw e
@@ -230,7 +240,7 @@ object Updates {
         }
     }
 
-    /** Android checks the signature of the launcher itself. The status bar goes past it, straight into the system. */
+    /** Android checks the signature of the launcher itself, but not of the status bar, which goes straight into the system. */
     @Suppress("DEPRECATION")
     @SuppressLint("PackageManagerGetSignatures") // all of them are compared
     private fun check(file: File, name: String, build: Build) {
@@ -245,22 +255,30 @@ object Updates {
         }
     }
 
-    /**
-     * The status bar first, because Android closes the launcher to replace it; the commands go on without it. A new
-     * status bar needs a restart: closing the old one while the Nook runs leaves the screen without one.
-     */
-    private fun put(launcher: File?, bar: File?) {
-        val lines = arrayListOf("done=")
-        if (bar != null) lines += "mount -o remount,rw /system && cat '${bar.path}' > $BAR_PATH.new && chmod 644 $BAR_PATH.new && " +
-            "mv $BAR_PATH.new $BAR_PATH && sync && done=1; rm -f $BAR_PATH.new; mount -o remount,ro /system"
-        // Android reads it as another user, who can't look into the launcher's own folder.
-        if (launcher != null) lines += "cat '${launcher.path}' > $COPY && chmod 644 $COPY && pm install -r $COPY; rm -f $COPY"
-        lines += "if [ \"\$done\" ]; then sync; reboot; sleep 30; else am start -n ${context.packageName}/.MainActivity; fi"
-        val said = Root.run(lines.joinToString("; "), INSTALL_MS)
-        // Only reached when Android didn't close the launcher.
+    /** Android closes the launcher when it replaces it, and offers to open the new one. */
+    @SuppressLint("SetWorldReadable") // the installer is another user, and there is nothing secret in it
+    private fun hand(file: File) {
+        // You have left meanwhile, so nothing may come up now. It needn't be fetched again.
+        if (!Net.inFront) return fail("Downloaded. Tap Install to go on.")
+        folder().setExecutable(true, false)
+        file.setReadable(true, false)
+        val installer = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.fromFile(file), "application/vnd.android.package-archive")
+        try {
+            context.startActivity(installer.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            fail("Android’s installer is missing on this Nook.")
+        }
+    }
+
+    /** Closing the old one while the Nook runs leaves the screen without a status bar, so the Nook restarts. */
+    private fun replaceBar(file: File) {
+        val said = Root.run(
+            "mount -o remount,rw /system && cat '${file.path}' > $BAR_PATH.new && chmod 644 $BAR_PATH.new && " +
+                "mv $BAR_PATH.new $BAR_PATH && sync && reboot && sleep 30; rm -f $BAR_PATH.new; mount -o remount,ro /system", INSTALL_MS
+        )
+        // Only reached when the Nook didn't restart.
         Log.w(TAG, "still here: $said")
-        val refused = Regex("Failure \\[(\\w+)]").find(said)?.groupValues?.get(1)
-        throw Problem(if (refused != null) "Android refused the new version: $refused" else "Not installed. If SuperSU asks, tap Grant.")
+        throw Problem("Not installed. The status bar needs SuperSU: tap Install again, then Grant when it asks.")
     }
 
     // ---------- the rest ----------
@@ -285,6 +303,11 @@ object Updates {
         }
     }
 
+    private fun fail(why: String) {
+        problem = why
+        listener?.invoke()
+    }
+
     private fun tell(now: Int) = main.post {
         percent = now.coerceIn(0, 99)
         listener?.invoke()
@@ -302,6 +325,4 @@ object Updates {
         }
         return digest.digest().hex()
     }
-
-    private const val COPY = "/data/local/tmp/NookLauncher.apk"
 }

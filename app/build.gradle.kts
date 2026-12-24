@@ -13,8 +13,8 @@ android {
         // NOOK GlowLight Plus (BNRV510): Android 4.4.2, firmware frozen. Do not raise either of these.
         minSdk = 19
         targetSdk = 19
-        versionCode = 60
-        versionName = "1.1.1"
+        versionCode = 61
+        versionName = "1.2"
         // The NOOK's processor; Conscrypt brings native code for three others.
         ndk { abiFilters += "armeabi-v7a" }
         // Where the Book club's mailbox is, and the pass it asks for. Not in git: see "Online mailbox" in the README.

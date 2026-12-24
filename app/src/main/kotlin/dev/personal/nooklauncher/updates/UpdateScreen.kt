@@ -1,5 +1,7 @@
 package dev.personal.nooklauncher.updates
 
+import android.content.Intent
+import android.provider.Settings
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -33,7 +35,7 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
     private lateinit var area: FrameLayout
     private lateinit var state: TextView
     /** What the area was built for. */
-    private var shown: Pair<Release?, Boolean>? = null
+    private var shown: List<Any?> = emptyList()
 
     override val tool = Tool.SETTINGS
 
@@ -53,7 +55,7 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
         return screen
     }
 
-    private fun now() = Updates.found to (Updates.step == Updates.Step.NONE)
+    private fun now() = listOf(Updates.found, Updates.step == Updates.Step.NONE, Updates.isAllowed)
 
     private fun fill() {
         shown = now()
@@ -67,8 +69,11 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
             column.addView(buttons, host.size(-1f, TARGET))
         }
         if (release != null) {
-            val restart = if (release.bar != null) "The Nook restarts afterwards." else "The launcher closes and opens again."
-            column.addText("$restart Your books, notes and settings stay. If Android asks for the home app, choose Nook Launcher, then Always.", Type.LABEL, 16f, GREY, 3)
+            if (release.launcher != null && !Updates.isAllowed) {
+                column.addText("Android doesn’t allow this yet. Open its security settings and turn on “Unknown sources”.", Type.TEXT, 16f, lines = 2)
+                column.addView(host.button("Open security settings") { host.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }, host.size(200f, TARGET).margins(host, top = 8f))
+            }
+            column.addText(how(release), Type.LABEL, 16f, GREY, 4)
             if (release.news.isNotEmpty()) {
                 column.addView(host.label("What is new", Type.ROW, bold = true), host.size(-1f, -2f).margins(host, top = 28f))
                 column.addText(release.news, Type.TEXT, 8f, lines = 16)
@@ -78,10 +83,16 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
         area.addView(column)
     }
 
+    private fun how(release: Release) = when {
+        release.launcher == null -> "The status bar is a part of the system, so SuperSU asks: tap Grant within 10 seconds. Then the Nook restarts."
+        else -> "Android asks once more. When it is done, tap Open. If Android asks for the home app, choose Nook Launcher, then Always." +
+            if (release.bar != null) " The status bar comes after that, on this page." else ""
+    } + " Your books, notes and settings stay."
+
     private fun stateText() = when (Updates.step) {
         Updates.Step.LOOKING -> "Looking…"
         Updates.Step.FETCHING -> "Downloading, ${Updates.percent}%"
-        Updates.Step.INSTALLING -> "Installing. This takes about a minute. If SuperSU asks, tap Grant."
+        Updates.Step.INSTALLING -> "Installing. When SuperSU asks, tap Grant."
         Updates.Step.NONE -> {
             val release = Updates.found
             when {

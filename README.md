@@ -55,7 +55,8 @@ git tag -a v1.2 && git push origin v1.2
 ```
 
 The release holds both APKs and `update.json`. The launcher looks there once a day while it is on screen, or with "Look now" under
-Settings, Launcher, "Versions and updates". It installs with root, and a new status bar restarts the Nook.
+Settings, Launcher, "Versions and updates". Android's own installer puts the launcher
+in place, which needs "Unknown sources" in Android's security settings. Only a new status bar needs root, and restarts the Nook.
 
 - The secret `SIGNING_KEY` of the repository is `~/.android/debug.keystore` in base64. GitHub never shows it again, so keep
   a copy of the file somewhere safe: without it no Nook can be updated any more.
