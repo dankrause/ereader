@@ -7,11 +7,12 @@ import org.json.JSONObject
 data class Build(val code: Int, val name: String, val file: String, val size: Long, val sha256: String)
 
 /** What `update.json` of a release says; written by `tools/release.sh`. */
-class Release(val launcher: Build, val bar: Build?, val news: String) {
-    /** What this Nook doesn't have yet. [barCode] is null without our status bar app. */
+class Release(val launcher: Build?, val bar: Build?, val news: String) {
+    /** Only what this Nook doesn't have yet, or null. [barCode] is null without our status bar app. */
     fun newer(launcherCode: Int, barCode: Int?): Release? {
+        val newLauncher = launcher?.takeIf { it.code > launcherCode }
         val newBar = bar?.takeIf { barCode != null && it.code > barCode }
-        return if (launcher.code > launcherCode || newBar != null) Release(launcher, newBar, news) else null
+        return if (newLauncher != null || newBar != null) Release(newLauncher, newBar, news) else null
     }
 
     companion object {

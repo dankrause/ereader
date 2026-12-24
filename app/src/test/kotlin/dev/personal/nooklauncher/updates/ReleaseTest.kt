@@ -29,7 +29,9 @@ class ReleaseTest {
         assertNull("no status bar app here", release.newer(60, null))
         assertNotNull(release.newer(59, null))
         assertNull(release.newer(59, 8)!!.bar)
-        assertEquals(8, release.newer(60, 7)!!.bar!!.code)
+        val onlyBar = release.newer(60, 7)!!
+        assertEquals(8, onlyBar.bar!!.code)
+        assertNull(onlyBar.launcher)
     }
 
     @Test(expected = JSONException::class) fun refusesAPath() { Release.parse(json(file = "../x.apk")) }

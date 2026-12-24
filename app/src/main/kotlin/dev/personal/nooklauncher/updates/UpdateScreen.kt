@@ -100,7 +100,5 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
     }
 }
 
-/** The new versions in it, for people. */
-fun Release.words() = listOfNotNull(
-    "launcher ${launcher.name}".takeIf { launcher.name != Updates.launcherName }, bar?.let { "status bar ${it.name}" }
-).joinToString(" and ")
+/** The versions in it, for people. */
+fun Release.words() = listOfNotNull(launcher?.let { "launcher ${it.name}" }, bar?.let { "status bar ${it.name}" }).joinToString(" and ")

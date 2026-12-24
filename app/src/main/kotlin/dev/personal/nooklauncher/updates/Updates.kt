@@ -145,12 +145,11 @@ object Updates {
     fun install() {
         val release = found ?: return
         if (step != Step.NONE) return
-        val own = context.packageManager.getPackageInfo(context.packageName, 0).versionCode
         percent = 0
         go(Step.FETCHING) {
             awake.hold(AWAKE_MS)
             try {
-                val launcher = release.launcher.takeIf { it.code > own }
+                val launcher = release.launcher
                 val all = listOfNotNull(launcher, release.bar)
                 val total = all.sumOf { it.size }
                 val files = all.map { build -> fetch(build, total, all.takeWhile { it !== build }.sumOf { it.size }) }
