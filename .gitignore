@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+.idea/
+build/
+local.properties
+*.iml
+backup/
+# Barnes & Noble files and a copy of the reader data: large, and not ours to pass on
+reference/
+.wrangler/
+.dev.vars

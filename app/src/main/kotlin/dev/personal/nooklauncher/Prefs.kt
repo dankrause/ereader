@@ -1,0 +1,142 @@
+package dev.personal.nooklauncher
+
+import android.content.Context
+import dev.personal.nooklauncher.books.Filter
+import dev.personal.nooklauncher.books.Sort
+
+/** Launcher settings. */
+class Prefs(context: Context) {
+    private val store = context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+
+    var filter: Filter
+        get() = Filter.values()[store.getInt("filter", Filter.READING.ordinal)]
+        set(v) = store.edit().putInt("filter", v.ordinal).apply()
+
+    var sort: Sort
+        get() = Sort.values()[store.getInt("sort", Sort.RECENT.ordinal)]
+        set(v) = store.edit().putInt("sort", v.ordinal).apply()
+
+    /** The Library shows covers side by side, or one book per row. */
+    var grid: Boolean
+        get() = store.getBoolean("grid", true)
+        set(v) = store.edit().putBoolean("grid", v).apply()
+
+    /** The catalogs as JSON; null until the first change, and then the built-in ones show. */
+    var catalogs: String?
+        get() = store.getString("catalogs", null)
+        set(v) = store.edit().putString("catalogs", v).apply()
+
+    /** The book club: the random number that stands for this Nook, and the name others see. */
+    var clubId: String?
+        get() = store.getString("clubId", null)
+        set(v) = store.edit().putString("clubId", v).apply()
+
+    var clubName: String?
+        get() = store.getString("clubName", null)
+        set(v) = store.edit().putString("clubName", v).apply()
+
+    /** Look for other Nooks whenever the launcher is on screen, not only on the Book club page. */
+    var clubLooks: Boolean
+        get() = store.getBoolean("clubLooks", true)
+        set(v) = store.edit().putBoolean("clubLooks", v).apply()
+
+    /** The Nooks you connected with as JSON, with the keys that belong to them. */
+    var members: String?
+        get() = store.getString("members", null)
+        set(v) = store.edit().putString("members", v).apply()
+
+    /** The numbers of Nooks you had before, whose annotations you got back from a member. */
+    var clubFormer: Set<String>
+        get() = store.getStringSet("clubFormer", null).orEmpty().toSet()
+        set(v) = store.edit().putStringSet("clubFormer", v).apply()
+
+    /** Those you read a book together with, with their keys; see [dev.personal.nooklauncher.club.Circles]. */
+    var circles: String?
+        get() = store.getString("circles", null)
+        set(v) = store.edit().putString("circles", v).apply()
+
+    /** The book clubs you are in, as JSON; see [dev.personal.nooklauncher.club.Groups]. */
+    var groups: String?
+        get() = store.getString("groups", null)
+        set(v) = store.edit().putString("groups", v).apply()
+
+    /** The mailbox was at another service before 0.54, with a key somebody typed in. Nothing of that is needed any more. */
+    fun forgetOldMailbox() {
+        if (store.contains("mailbox")) store.edit().remove("mailbox").remove("mailState").remove("mailLooked").remove("mailOff").apply()
+    }
+
+    /** You turned the online mailbox off. [dev.personal.nooklauncher.club.Mailbox] owns this and the next ones. */
+    var mailOff: Boolean
+        get() = store.getBoolean("mailOff", false)
+        set(v) = store.edit().putBoolean("mailOff", v).apply()
+
+    var mailState: String?
+        get() = store.getString("mailState", null)
+        set(v) = store.edit().putString("mailState", v).apply()
+
+    var mailLooked: Long
+        get() = store.getLong("mailLooked", 0)
+        set(v) = store.edit().putLong("mailLooked", v).apply()
+
+    /** Addresses of books that somebody still has to put in. */
+    var mailWants: Set<String>
+        get() = store.getStringSet("mailWants", null).orEmpty().toSet()
+        set(v) = store.edit().putStringSet("mailWants", v).apply()
+
+    /** The secrets of invitations nobody has used yet, each with its time. */
+    var mailLetters: Set<String>
+        get() = store.getStringSet("mailLetters", null).orEmpty().toSet()
+        set(v) = store.edit().putStringSet("mailLetters", v).apply()
+
+    /** Another mailbox than the one built in, for tests. */
+    val mailHome: String? get() = store.getString("mailHome", null)
+
+    /** Other Nooks you have seen on the Book club page, by number. */
+    var clubSeen: Set<String>
+        get() = store.getStringSet("clubSeen", null).orEmpty().toSet()
+        set(v) = store.edit().putStringSet("clubSeen", v).apply()
+
+    /** Full-screen flash after this many page changes; 0 is never. */
+    var flashEvery: Int
+        get() = store.getInt("flashEvery", 20)
+        set(v) = store.edit().putInt("flashEvery", v).apply()
+
+    /** Go through white before drawing a new page. */
+    var blankFirst: Boolean
+        get() = store.getInt("blankMode", 1) != 0
+        set(v) = store.edit().putInt("blankMode", if (v) 1 else 0).apply()
+
+    /** The copy of notes and marks on the storage has been read; until then it must not be replaced. See [Backup]. */
+    var restored: Boolean
+        get() = store.getBoolean("restored", false)
+        set(v) = store.edit().putBoolean("restored", v).apply()
+
+    // ---------- our own reader ----------
+
+    /** A tap at the left side of a page goes on as well, for reading with one hand. */
+    var bothForward: Boolean
+        get() = store.getBoolean("bothForward", false)
+        set(v) = store.edit().putBoolean("bothForward", v).apply()
+
+    /** The name of the font for reading, its size in dp, and the choices for lines and margins from narrow to wide. */
+    var textFont: String
+        get() = store.getString("textFont", null) ?: "Malabar"
+        set(v) = store.edit().putString("textFont", v).apply()
+
+    var textSize: Int
+        get() = store.getInt("textSize", 18)
+        set(v) = store.edit().putInt("textSize", v).apply()
+
+    var textLines: Int
+        get() = store.getInt("textLines", 1)
+        set(v) = store.edit().putInt("textLines", v).apply()
+
+    var textMargins: Int
+        get() = store.getInt("textMargins", 1)
+        set(v) = store.edit().putInt("textMargins", v).apply()
+
+    /** Lines of the same length, instead of a ragged right edge. */
+    var textEven: Boolean
+        get() = store.getBoolean("textEven", true)
+        set(v) = store.edit().putBoolean("textEven", v).apply()
+}

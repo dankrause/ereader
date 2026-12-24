@@ -1,0 +1,93 @@
+package dev.personal.nooklauncher.pages
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.MotionEvent
+import android.view.View
+import dev.personal.nooklauncher.R
+import dev.personal.nooklauncher.device.EInk
+import dev.personal.nooklauncher.ui.BLACK
+import dev.personal.nooklauncher.ui.WHITE
+import dev.personal.nooklauncher.ui.dp
+
+enum class Tool { LIBRARY, CATALOGS, OPEN_BOOK, CLUB, SETTINGS }
+
+/**
+ * The bar at the bottom of every page. The book button sits in a circle that rises above the bar and runs off the
+ * bottom of the screen, so this view is a little taller than the bar itself.
+ */
+@SuppressLint("ViewConstructor")
+class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(context) {
+    private val icons = listOf(R.drawable.ic_library, R.drawable.ic_catalogs, R.drawable.ic_open_book, R.drawable.ic_friends, R.drawable.ic_settings)
+        .map { BitmapFactory.decodeResource(resources, it) }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var down: Tool? = null
+
+    /** The page that is open gets a mark above its icon. */
+    var open: Tool? = null
+        set(value) {
+            if (value == field) return
+            field = value
+            // Only black and white change, so the fast mode will do.
+            EInk.invalidate(this, EInk.DU)
+        }
+
+    /** A dot at the book club: a Nook is nearby. */
+    var badge = false
+        set(value) {
+            if (value == field) return
+            field = value
+            EInk.invalidate(this, EInk.DU)
+        }
+
+    override fun onDraw(canvas: Canvas) {
+        fun d(v: Float) = context.dp(1f) * v
+        val cell = width / 5f
+        val line = d(RISE)
+        canvas.drawColor(WHITE)
+        paint.color = BLACK
+        paint.style = Paint.Style.FILL
+        canvas.drawRect(0f, line, width.toFloat(), line + d(1f), paint)
+        open?.let { canvas.drawRect((it.ordinal + 0.5f) * cell - d(22f), line, (it.ordinal + 0.5f) * cell + d(22f), line + d(5f), paint) }
+        val middle = d(RADIUS)
+        paint.color = WHITE
+        canvas.drawCircle(width / 2f, middle, d(RADIUS), paint)
+        paint.color = BLACK
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = d(1.5f)
+        canvas.drawCircle(width / 2f, middle, d(RADIUS - 0.75f), paint)
+        icons.forEachIndexed { i, icon ->
+            val y = if (i == Tool.OPEN_BOOK.ordinal) middle else line + d(26.5f)
+            canvas.drawBitmap(icon, (i + 0.5f) * cell - icon.width / 2f, y - icon.height / 2f, paint)
+        }
+        if (badge) {
+            val x = (Tool.CLUB.ordinal + 0.5f) * cell + d(14.5f)
+            paint.style = Paint.Style.FILL
+            // The white ring keeps it apart from the icon.
+            for ((color, radius) in listOf(WHITE to 6.5f, BLACK to 4.5f)) {
+                paint.color = color
+                canvas.drawCircle(x, line + d(13f), d(radius), paint)
+            }
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val under = Tool.values()[(event.x * 5 / width).toInt().coerceIn(0, 4)]
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> down = under
+            MotionEvent.ACTION_CANCEL -> down = null
+            MotionEvent.ACTION_UP -> if (down == under) onTool(under)
+        }
+        return true
+    }
+
+    companion object {
+        const val RISE = 8f
+        const val HEIGHT = 52f + RISE
+        private const val RADIUS = 34f
+    }
+}
