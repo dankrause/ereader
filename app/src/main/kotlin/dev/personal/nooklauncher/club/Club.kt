@@ -23,6 +23,7 @@ import dev.personal.nooklauncher.catalogs.Problem
 import dev.personal.nooklauncher.system.BadRequest
 import dev.personal.nooklauncher.system.HttpServer
 import dev.personal.nooklauncher.system.WhileUsed
+import dev.personal.nooklauncher.system.hex
 import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException

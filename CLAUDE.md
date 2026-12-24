@@ -13,6 +13,7 @@ These must hold even if you can't open the doc:
 - Android 4.4 (API 19) and no `.java` files, as there is no JDK here.
 - Draw through `host.change`, `turnPage` and `nextUpdate`. No popups, scrolling or animation on the Nook.
 - Never stop `com.nook.partner` while it runs: it crashes over and over until a restart.
-- The mailbox's address and pass stay in `local.properties`: never in git, logs or chat.
+- The mailbox's address and pass stay in `local.properties`: never in git, on GitHub, in logs or chat.
+- The repository on GitHub is public and begins at 1.0. The older history (branch `before-github`, tag `v1.0`) stays on this computer: never push it.
 
 Before each commit, run `./gradlew :app:testDebugUnitTest lintDebug assembleRelease`. When a rule changes, change the design doc the same day. When something from "Not built yet" is built, move it to the other tabs.

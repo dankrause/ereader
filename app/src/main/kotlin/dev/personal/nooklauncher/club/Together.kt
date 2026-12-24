@@ -15,6 +15,7 @@ import dev.personal.nooklauncher.catalogs.Offer
 import dev.personal.nooklauncher.catalogs.Owned
 import dev.personal.nooklauncher.catalogs.Problem
 import dev.personal.nooklauncher.system.BadRequest
+import dev.personal.nooklauncher.system.hex
 import java.io.IOException
 import java.util.concurrent.Executors
 import org.json.JSONArray

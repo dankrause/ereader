@@ -13,6 +13,7 @@ import dev.personal.nooklauncher.catalogs.Catalog
 import dev.personal.nooklauncher.catalogs.Downloads
 import dev.personal.nooklauncher.catalogs.Net
 import dev.personal.nooklauncher.catalogs.Problem
+import dev.personal.nooklauncher.system.hex
 import dev.personal.nooklauncher.system.md5
 import dev.personal.nooklauncher.system.online
 import java.io.File
@@ -29,7 +30,8 @@ import org.json.JSONObject
  * Lets Nooks that are never there at the same time exchange the same things as those on one Wi-Fi. Each leaves one
  * sealed page for every member, every club and every circle in the [Depot], and reads those of the others when they are
  * new. Books only go there when somebody needs one. It looks while the launcher is on screen, at most every half hour,
- * or soon after you did something the others wait for. Where the mailbox is, is built into the launcher.
+ * or soon after you did something the others wait for. Where the mailbox is, is built into the launcher, or remembered
+ * from an earlier version that had it.
  */
 @SuppressLint("StaticFieldLeak") // the application context
 object Mailbox {
@@ -47,7 +49,7 @@ object Mailbox {
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "mailbox").apply { priority = Thread.MIN_PRIORITY } }
     private lateinit var home: String
 
-    /** Whether this launcher was built with a mailbox at all. */
+    /** Whether this launcher knows a mailbox at all. */
     val exists get() = home.isNotEmpty()
     @Volatile var isOn = false
         private set
@@ -69,7 +71,12 @@ object Mailbox {
         store = BookStore.get(from)
         api = ClubApi(from)
         prefs.forgetOldMailbox()
-        home = prefs.mailHome ?: from.getString(R.string.mailbox)
+        val built = from.getString(R.string.mailbox)
+        if (built.isNotEmpty()) {
+            prefs.mailAddress = built
+            prefs.mailPass = from.getString(R.string.mailbox_pass)
+        }
+        home = prefs.mailHome ?: prefs.mailAddress
         isOn = exists && !prefs.mailOff
         looked = prefs.mailLooked
     }
@@ -81,7 +88,7 @@ object Mailbox {
         if (on) look() else Club.changed()
     }
 
-    private fun depot() = Depot(context, home, context.getString(R.string.mailbox_pass))
+    private fun depot() = Depot(context, home, prefs.mailPass)
 
     // ---------- when to look ----------
 

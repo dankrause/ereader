@@ -45,6 +45,9 @@ import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.textPainter
 import dev.personal.nooklauncher.ui.update
 import dev.personal.nooklauncher.ui.weight
+import dev.personal.nooklauncher.updates.UpdateScreen
+import dev.personal.nooklauncher.updates.Updates
+import dev.personal.nooklauncher.updates.words
 import dev.personal.nooklauncher.web.WebAccess
 import dev.personal.nooklauncher.web.WebScreen
 import java.util.Date
@@ -94,6 +97,7 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
     private var scanNote: TextView? = null
     private var webNote: TextView? = null
     private var webButton: TextView? = null
+    private var updateNote: TextView? = null
     private lateinit var area: FrameLayout
 
     override val tool = Tool.SETTINGS
@@ -119,6 +123,7 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
         scanNote = null
         webNote = null
         webButton = null
+        updateNote = null
         val columns = host.row()
         columns.gravity = Gravity.TOP
         val sides = when (tab) {
@@ -232,6 +237,10 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
         } else {
             note("The status bar app is not installed")
         }
+
+        section("Updates")
+        updateNote = note(updateText())
+        item(host.button("Versions and updates") { host.open(UpdateScreen(host)) })
     }
 
     private fun TextView.tight() = apply { setPadding(0, 0, 0, 0) }
@@ -252,6 +261,12 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
 
     override fun onBooks() {
         scanNote?.update(store.status)
+    }
+
+    private fun updateText() = Updates.found.let { if (it == null) "Version ${Updates.launcherName}" else "New: ${it.words()}" }
+
+    override fun onUpdates() {
+        updateNote?.update(updateText())
     }
 
     private fun webText() = if (WebAccess.on) "On. The Nook stays awake" else "Add books from a phone or computer"

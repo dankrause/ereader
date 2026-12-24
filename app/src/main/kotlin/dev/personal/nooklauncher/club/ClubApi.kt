@@ -11,6 +11,7 @@ import dev.personal.nooklauncher.system.BadRequest
 import dev.personal.nooklauncher.system.HttpServer
 import dev.personal.nooklauncher.system.Reply
 import dev.personal.nooklauncher.system.Request
+import dev.personal.nooklauncher.system.hex
 import dev.personal.nooklauncher.system.md5
 import java.io.File
 import java.io.FileInputStream

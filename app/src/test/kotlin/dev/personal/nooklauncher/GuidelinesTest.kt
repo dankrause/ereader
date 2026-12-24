@@ -85,8 +85,8 @@ class GuidelinesTest {
     ) { !it.isUi && it.name != "EInk.kt" }
 
     @Test fun commonDoesNotKnowTheApps() {
-        forbid("common/ is below both apps.", "^import dev\\.personal\\.(nookbar|nooklauncher\\.(books|reader|catalogs|web|club|settings|system|pages))\\b") { it.path.startsWith("common/") }
-        forbid("The status bar shares only common/.", "^import dev\\.personal\\.nooklauncher\\.(books|reader|catalogs|web|club|settings|system|pages)\\b") { it.path.startsWith("bar/") }
+        forbid("common/ is below both apps.", "^import dev\\.personal\\.(nookbar|nooklauncher\\.(books|reader|catalogs|web|club|settings|system|updates|pages))\\b") { it.path.startsWith("common/") }
+        forbid("The status bar shares only common/.", "^import dev\\.personal\\.nooklauncher\\.(books|reader|catalogs|web|club|settings|system|updates|pages)\\b") { it.path.startsWith("bar/") }
     }
 
     @Test fun nothingKitKatLacks() = forbid("Compiled against a recent SDK, these bind to methods Android 4.4 doesn't have.", "\\.(removeFirst|removeLast)\\(\\)")

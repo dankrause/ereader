@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import dev.personal.nooklauncher.Prefs
+import dev.personal.nooklauncher.system.hex
 import java.util.concurrent.Executors
 import org.json.JSONArray
 import org.json.JSONObject

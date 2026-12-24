@@ -91,6 +91,32 @@ class Prefs(context: Context) {
     /** Another mailbox than the one built in, for tests. */
     val mailHome: String? get() = store.getString("mailHome", null)
 
+    /** Where the mailbox is and its pass, from the last build that had them: builds from GitHub come without. */
+    var mailAddress: String
+        get() = store.getString("mailAddress", null).orEmpty()
+        set(v) = store.edit().putString("mailAddress", v).apply()
+
+    var mailPass: String
+        get() = store.getString("mailPass", null).orEmpty()
+        set(v) = store.edit().putString("mailPass", v).apply()
+
+    /** Look for new versions once a day. [dev.personal.nooklauncher.updates.Updates] owns this and the next ones. */
+    var updateLooks: Boolean
+        get() = store.getBoolean("updateLooks", true)
+        set(v) = store.edit().putBoolean("updateLooks", v).apply()
+
+    var updateLooked: Long
+        get() = store.getLong("updateLooked", 0)
+        set(v) = store.edit().putLong("updateLooked", v).apply()
+
+    /** What the last look brought, as it came. */
+    var updateFound: String?
+        get() = store.getString("updateFound", null)
+        set(v) = store.edit().putString("updateFound", v).apply()
+
+    /** Another place for new versions than the one built in, for tests. */
+    val updateHome: String? get() = store.getString("updateHome", null)
+
     /** Other Nooks you have seen on the Book club page, by number. */
     var clubSeen: Set<String>
         get() = store.getStringSet("clubSeen", null).orEmpty().toSet()

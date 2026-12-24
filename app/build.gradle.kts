@@ -13,14 +13,17 @@ android {
         // NOOK GlowLight Plus (BNRV510): Android 4.4.2, firmware frozen. Do not raise either of these.
         minSdk = 19
         targetSdk = 19
-        versionCode = 58
-        versionName = "1.0"
+        versionCode = 59
+        versionName = "1.1"
         // The NOOK's processor; Conscrypt brings native code for three others.
         ndk { abiFilters += "armeabi-v7a" }
         // Where the Book club's mailbox is, and the pass it asks for. Not in git: see "Online mailbox" in the README.
+        // A build without them, as those from GitHub, uses what the version before it knew.
         val own = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         resValue("string", "mailbox", own.getProperty("mailbox.url", "").trimEnd('/'))
         resValue("string", "mailbox_pass", own.getProperty("mailbox.pass", ""))
+        // Where new versions come from: update.json and the APKs of the latest release.
+        resValue("string", "updates", "https://github.com/dankrause/ereader/releases/latest/download")
     }
 
     buildFeatures { resValues = true }

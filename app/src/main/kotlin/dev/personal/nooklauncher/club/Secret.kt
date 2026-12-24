@@ -54,7 +54,6 @@ object Secret {
     fun cipher(mode: Int, key: ByteArray): Cipher = Cipher.getInstance("AES/CTR/NoPadding").apply { init(mode, SecretKeySpec(key, "AES"), IvParameterSpec(ByteArray(16))) }
 }
 
-fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 
 fun String.unhex() = ByteArray(length / 2) { substring(2 * it, 2 * it + 2).toInt(16).toByte() }
 

@@ -1,5 +1,6 @@
 package dev.personal.nooklauncher.club
 
+import dev.personal.nooklauncher.system.hex
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

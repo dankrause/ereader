@@ -26,6 +26,8 @@ Versions before 0.27, old plans, mockups and screenshots are in the git history,
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
+After the first installation the launcher updates itself over Wi-Fi, see [Releases and updates](#releases-and-updates).
+
 No JDK is needed as long as the project has no `.java` files; a Java runtime (17 or newer) is enough.
 The Android SDK path is in `local.properties`. Builds are signed with `~/.android/debug.keystore`; keep that file, because
 a build signed with another key can't be installed over this one.
@@ -39,6 +41,26 @@ After reinstalling, the Nook may ask for the home app again: choose Nook Launche
 ```
 
 The reader's test goes through every EPUB in `backup/`, or in the folder that `BOOKS=/path` before the command names.
+
+## Releases and updates
+
+GitHub tests and builds every change of `main` (`.github/workflows/build.yml`). A tag makes a release:
+
+1. Raise `versionCode` and `versionName` of each app that changed, commit and push.
+2. Tag it with the launcher's version. The message is what the launcher shows under "What is new", so write it for readers.
+   For a new status bar alone, raise the launcher's version too.
+
+```bash
+git tag -a v1.2 && git push origin v1.2
+```
+
+The release holds both APKs and `update.json`. The launcher looks there once a day while it is on screen, or with "Look now" under
+Settings, Launcher, "Versions and updates". It installs with root, and a new status bar restarts the Nook.
+
+- The secret `SIGNING_KEY` of the repository is `~/.android/debug.keystore` in base64. GitHub never shows it again, so keep
+  a copy of the file somewhere safe: without it no Nook can be updated any more.
+- To try an update before it is released, put the output of `tools/release.sh` on a web server and set the launcher's
+  preference `updateHome` to its address.
 
 ## Status bar app
 
@@ -61,7 +83,9 @@ mailbox.url=https://nook-mailbox.<your account>.workers.dev
 mailbox.pass=<the pass>
 ```
 
-- The pass is in every APK, so give the APK only to friends. It keeps strangers from filling the storage; it doesn't open anything.
+- The pass is in every APK you build with it, so give that one only to friends. It keeps strangers from filling the storage; it doesn't open anything.
   With another pass, every Nook needs a new build.
+- Builds from GitHub have neither address nor pass. The launcher remembers them from the last build that did, so a Nook needs
+  one of yours first.
 - To test the service, `npx wrangler dev` with a pass in `mailbox/.dev.vars`, then `PASS=… node --test test/`. `HOME_URL` tests another address.
 - For tests, the preference `mailHome` points the launcher to another address.

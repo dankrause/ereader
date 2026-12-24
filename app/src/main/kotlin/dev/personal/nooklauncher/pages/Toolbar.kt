@@ -35,8 +35,8 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
             EInk.invalidate(this, EInk.DU)
         }
 
-    /** A dot at the book club: a Nook is nearby. */
-    var badge = false
+    /** Tools with a dot: the book club when a Nook is nearby, the settings when there is a new version. */
+    var badges = emptySet<Tool>()
         set(value) {
             if (value == field) return
             field = value
@@ -63,8 +63,8 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
             val y = if (i == Tool.OPEN_BOOK.ordinal) middle else line + d(26.5f)
             canvas.drawBitmap(icon, (i + 0.5f) * cell - icon.width / 2f, y - icon.height / 2f, paint)
         }
-        if (badge) {
-            val x = (Tool.CLUB.ordinal + 0.5f) * cell + d(14.5f)
+        for (tool in badges) {
+            val x = (tool.ordinal + 0.5f) * cell + d(14.5f)
             paint.style = Paint.Style.FILL
             // The white ring keeps it apart from the icon.
             for ((color, radius) in listOf(WHITE to 6.5f, BLACK to 4.5f)) {

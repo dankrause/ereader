@@ -26,7 +26,7 @@ class MailboxScreen(host: MainActivity) : ClubPage(host) {
         screen.addView(host.header("Online mailbox", { host.back() }))
         screen.addSubtitle("For friends who are not here at the same time")
         if (!Mailbox.exists) {
-            screen.addText("This launcher was built without a mailbox.", Type.TEXT, 14f)
+            screen.addText("This launcher doesn’t know a mailbox.", Type.TEXT, 14f)
             return screen
         }
         screen.choice("Use the online mailbox", "Without it, things only go around while two of you are on the same Wi-Fi", Mailbox.isOn, 18f) { Mailbox.turn(it) }

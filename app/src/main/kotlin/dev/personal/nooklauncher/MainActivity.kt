@@ -40,6 +40,7 @@ import dev.personal.nooklauncher.ui.StatusBar
 import dev.personal.nooklauncher.ui.WHITE
 import dev.personal.nooklauncher.ui.WRAP
 import dev.personal.nooklauncher.ui.dp
+import dev.personal.nooklauncher.updates.Updates
 import dev.personal.nooklauncher.web.WebAccess
 import kotlin.math.abs
 
@@ -72,6 +73,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         Club.prepare(this)
+        Updates.prepare(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.setWindowAnimations(0)
         window.setBackgroundDrawable(ColorDrawable(WHITE))
@@ -82,7 +84,10 @@ class MainActivity : Activity() {
         root = FrameLayout(this)
         root.setBackgroundColor(WHITE)
         status = StatusBar(this, null) { if (quick == null) openQuick() else closeQuick() }
-        status.onMinute = { Club.minute() }
+        status.onMinute = {
+            Club.minute()
+            Updates.minute()
+        }
         body = FrameLayout(this)
         root.addView(body, FrameLayout.LayoutParams(MATCH, MATCH))
         root.addView(status, FrameLayout.LayoutParams(MATCH, dp(STATUS)))
@@ -136,6 +141,7 @@ class MainActivity : Activity() {
             if (pageIsUp()) stack.last().onWeb()
         }
         Club.listener = { onClub() }
+        Updates.listener = { onUpdates() }
         Club.pageOpen = stack.last().tool == Tool.CLUB
         // Catches up on what changed while the launcher was in the background or the Nook asleep.
         updatePage()
@@ -145,6 +151,7 @@ class MainActivity : Activity() {
             stack.last().onReturn()
         }
         onClub()
+        onUpdates()
         showQuickWeb()
         // Holding the Nook button for the light covers the launcher for a moment, without drawing anything.
         val brief = !wasAway && pausedAt > 0 && SystemClock.uptimeMillis() - pausedAt < BRIEF_MS
@@ -158,6 +165,7 @@ class MainActivity : Activity() {
         Downloads.get(this).listener = null
         WebAccess.listener = null
         Club.listener = null
+        Updates.listener = null
         Club.pageOpen = false
         pausedAt = SystemClock.uptimeMillis()
         super.onPause()
@@ -178,6 +186,7 @@ class MainActivity : Activity() {
         val on = started && status.visibility == View.VISIBLE
         status.listen(on)
         Club.inFront = on
+        if (on) Updates.minute()
     }
 
     /** For a page that uses the whole screen: puts the status bar and the toolbar over it, or takes them away. */
@@ -225,8 +234,17 @@ class MainActivity : Activity() {
     }
 
     private fun onClub() {
-        toolbar.badge = Club.badge
+        showBadges()
         if (pageIsUp()) stack.last().onClub()
+    }
+
+    private fun onUpdates() {
+        showBadges()
+        if (pageIsUp()) stack.last().onUpdates()
+    }
+
+    private fun showBadges() {
+        toolbar.badges = setOfNotNull(Tool.CLUB.takeIf { Club.badge }, Tool.SETTINGS.takeIf { Updates.found != null })
     }
 
     // ---------- navigation ----------
