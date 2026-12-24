@@ -1,6 +1,7 @@
 package dev.personal.nooklauncher.club
 
 import dev.personal.nooklauncher.books.Theirs
+import dev.personal.nooklauncher.online.Goal
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +14,8 @@ class CirclesTest {
     private val circle = Circle("0f".repeat(16), "ab".repeat(32), book, "dan", false, 5, listOf(reader("dan", 10), reader("kim", 1, Part.INVITED, false)))
 
     @Test fun survivesTheWay() {
-        val full = circle.with(reader("lee", 3).copy(place = Spotted(3, 10, "One"), stop = Stop(4, Spotted(5, 10, "Two")), picks = listOf(book), likes = setOf("x"), hidesPlace = true, finished = true))
+        val full = circle.with(reader("lee", 3).copy(place = Spotted(3, 10, "One"), stop = Stop(4, Spotted(5, 10, "Two")), picks = listOf(book), likes = setOf("x"), hidesPlace = true, finished = true,
+            aim = Aim(5, Goal(weekly = 3)), ending = Ending(6, true), remarks = listOf(Remark(7, "Well!")), stars = 4))
             .copy(takes = false, from = "dan", news = "n", told = setOf("kim"), heard = 7, fresh = setOf("kim:4"))
         assertEquals(full, Circle.of(JSONObject(full.toJson().toString())))
         val sent = full.invitation("1 highlight")
@@ -26,6 +28,15 @@ class CirclesTest {
         assertEquals("only you say that you leave", Part.JOINED, now.part("dan"))
         assertEquals(3, now.people.size)
         assertEquals(now, now.merge(listOf(reader("kim", 19, Part.LEFT)), me = "dan"))
+    }
+
+    @Test fun whatSomebodySetsLastCountsForAll() {
+        val set = circle.with(reader("kim", 20).copy(aim = Aim(5, Goal(weekly = 3)), ending = Ending(5, true)))
+        assertEquals(3, set.goal?.weekly)
+        assertEquals(5, set.ended)
+        val changed = set.with(reader("dan", 11).copy(aim = Aim(6, null), ending = Ending(6, false)))
+        assertEquals(null, changed.goal)
+        assertEquals(0, changed.ended)
     }
 
     @Test fun canBeInvitedAgain() {

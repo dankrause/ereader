@@ -9,7 +9,7 @@ How it looks, how the code is organized, how the features work and what isn't bu
 | `app/` | The launcher |
 | `bar/` | The status bar app, installed as a system app |
 | `common/` | What both use |
-| `mailbox/` | The online mailbox of Book club, a Cloudflare Worker |
+| `service/` | The online service of Book club, for Firebase |
 | `tools/` | Installing the status bar app, packing the dictionary and the fonts |
 | `docs/icons/` | Sources of the icons |
 | `backup/`, `reference/` | Not in git: copies of the Nook's storage with every EPUB, and files from the stock system |
@@ -71,22 +71,44 @@ Build it with `assembleRelease`, then:
 - `tools/remove-bar.sh` is the way back over USB: it enables the stock service first, then removes ours and restarts.
   This script has not been run on the Nook yet.
 
-## Online mailbox
+## The online service
 
-The service is `mailbox/`, a Cloudflare Worker with a Durable Object for each room. It fits Cloudflare's free plan. To set it up:
+Clubs need an account at a service of our own, `service/`. The launcher knows only its address, which is in `app/build.gradle.kts`.
+Behind it is a Firebase project with one function, `api`, which keeps accounts, clubs and books.
+Nooks never talk to Firebase, and nothing about the project is in the launcher.
 
-1. In `mailbox/`, `npx wrangler login`, then `npx wrangler deploy`. It shows the address.
-2. `npx wrangler secret put PASS` with a long random text, such as from `openssl rand -hex 24`.
-3. Put both into `local.properties`, which stays out of git, and build the launcher. Without them it is built without a mailbox.
+Nobody can make an account without a code from a member (Book club, "Account and settings", "Codes for new people"). An account
+that was made directly at Firebase gets nothing. The very first person uses `FIRST_CODE`, which works once.
+
+To set it up, once:
+
+1. At [console.firebase.google.com](https://console.firebase.google.com), create a project and choose the Blaze plan, which functions and storage need.
+   Set a budget alert in the Google Cloud console: Blaze has free amounts, but no upper limit, and an alert only sends a mail.
+2. In the project, turn on Authentication with "Email/Password", create the Firestore database, and create the storage bucket in `us-central1`.
+   Add a web app, whose API key is needed in a moment.
+3. In `service/`: `firebase login`, `npm install --prefix functions`, then `firebase use --add` to choose the project.
+4. Set three secrets with `firebase functions:secrets:set <name>`. They stay out of git:
+   - `WEB_KEY`, the web API key. Only the function uses it.
+   - `FIRST_CODE`, two or three words and a number, for your own account. A new one lets one more person in.
+   - `MAILBOX_PASS`, a long random text, such as from `openssl rand -hex 24`.
+5. `firebase deploy`. It shows the address of `api`, which ends in `run.app`.
+
+For another service than the one in `app/build.gradle.kts`, put `service.url=<its address>` into `local.properties`.
+
+- Tests need no account, only `firebase-tools` and Java: `npm test --prefix service/functions` for the rules of the clubs, and
+  `service/test/run.sh` for everything in Firebase's emulators.
+- To try the launcher with them, run `firebase emulators:start --project demo-nook` in `service/` and set the launcher's preference `serviceTest`
+  to the address of the computer (`10.0.2.2` from an Android emulator).
+
+### The mailbox
+
+Nooks without an account exchange with friends far away through a mailbox, which is part of the function `api`. It asks for
+a pass, `MAILBOX_PASS`, which the launcher gets from `local.properties`:
 
 ```
-mailbox.url=https://nook-mailbox.<your account>.workers.dev
 mailbox.pass=<the pass>
 ```
 
-- The pass is in every APK you build with it, so give that one only to friends. It keeps strangers from filling the storage; it doesn't open anything.
-  With another pass, every Nook needs a new build.
-- Builds from GitHub have neither address nor pass. The launcher remembers them from the last build that did, so a Nook needs
-  one of yours first.
-- To test the service, `npx wrangler dev` with a pass in `mailbox/.dev.vars`, then `PASS=… node --test test/`. `HOME_URL` tests another address.
-- For tests, the preference `mailHome` points the launcher to another address.
+- The pass is in every APK you build with it, so give that one only to friends. It keeps strangers from filling the mailbox.
+- Builds from GitHub don't have it. The launcher remembers it from the last build that did. Clubs work without it.
+- The preference `mailHome` points the launcher to another mailbox, for tests.

@@ -9,7 +9,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * How things lie in the mailbox. Those who share a [secret], two members, a club or a circle, have a room of their own. The
+ * How things lie in the mailbox. Those who share a [secret], two members or a circle, have a room of their own. The
  * names say nothing to anybody else, and each file has its own key, made from the secret, the name and some random
  * bytes in front. So a file can't be read, changed or put in another's place. No Android here.
  */
@@ -52,11 +52,11 @@ class Room(private val secret: ByteArray) {
     }
 }
 
-/** An invitation for somebody far away, as text to send in any way you like. Whoever has it can use it, once. [club] is a [Group] they are asked into, as JSON, or nothing. */
-data class Letter(val secret: String, val from: String, val name: String, val club: String = "") {
+/** An invitation for somebody far away, as text to send in any way you like. Whoever has it can use it, once. */
+data class Letter(val secret: String, val from: String, val name: String) {
     override fun toString(): String {
         val out = ByteArrayOutputStream()
-        out.write(JSONObject().put("secret", secret).put("from", from).put("name", name).put("club", club).toString().toByteArray())
+        out.write(JSONObject().put("secret", secret).put("from", from).put("name", name).toString().toByteArray())
         return BEGIN + out.toByteArray().hex() + END
     }
 
@@ -69,7 +69,7 @@ data class Letter(val secret: String, val from: String, val name: String, val cl
             val words = Regex("$BEGIN([0-9a-f]+)$END").find(text.filter { !it.isWhitespace() })?.groupValues?.get(1) ?: return null
             return try {
                 val from = JSONObject(ByteArrayInputStream(words.unhex()).reader().readText())
-                Letter(from.getString("secret"), from.getString("from"), Notice.cleanName(from.getString("name")), from.optString("club"))
+                Letter(from.getString("secret"), from.getString("from"), Notice.cleanName(from.getString("name")))
                     .takeIf { Notice.isId(it.from) && it.secret.length == 64 }
             } catch (e: Exception) {
                 null

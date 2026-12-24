@@ -1,0 +1,13 @@
+{
+  "functions": [{ "source": "functions", "codebase": "book-club", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "*.local", "*.log"] }],
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "storage": { "rules": "storage.rules" },
+  "emulators": {
+    "auth": { "port": 9099, "host": "127.0.0.1" },
+    "functions": { "port": 5001, "host": "127.0.0.1" },
+    "firestore": { "port": 8085, "host": "127.0.0.1" },
+    "storage": { "port": 9199, "host": "127.0.0.1" },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}

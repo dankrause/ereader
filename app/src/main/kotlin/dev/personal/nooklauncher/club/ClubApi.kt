@@ -36,15 +36,9 @@ class ClubApi(private val context: Context) {
         when (if (r.method == "POST") r.path else "/") {
             "/meet" -> plain(Club.met(open(r), r.from))
             "/reveal" -> plain(Club.revealed(open(r)))
-            "/agree" -> sealed(hear(r) { Club.meetingKey(it) }) { question -> Said(Club.answered(question.from, question.text.getString("do") == "agree")) }
+            "/agree" -> sealed(hear(r) { Club.meetingKey(it) }) { question -> Said(Club.answered(question.from, question.text.getString("do") == "agree", question.text.optString("email"))) }
             "/club" -> sealed(hear(r) { id -> Club.members.find(id)?.key?.unhex() }) { member(it) }
-            else -> if (r.path.startsWith("/group/")) {
-                val group = Groups.find(r.path.removePrefix("/group/"))
-                if (group == null) HttpServer.error(403, STRANGER) else sealed(hear(r) { group.secret.unhex() }) { question ->
-                    Groups.learn(group.id, question.text, question.from)
-                    Said(Groups.page(group.id) ?: JSONObject())
-                }
-            } else {
+            else -> {
                 val circle = Together.circles.find(r.path.removePrefix("/circle/"))
                 if (circle == null) HttpServer.error(if (r.path.startsWith("/circle/")) 403 else 404, STRANGER)
                 else sealed(hear(r) { circle.secret.unhex() }) { together(circle, it) }
@@ -69,7 +63,6 @@ class ClubApi(private val context: Context) {
         val member = Club.members.find(question.from) ?: throw BadRequest(403, STRANGER)
         val text = question.text
         if (text.getString("do") == "invite") return Said().also { Together.invited(member.id, text) }
-        if (text.getString("do") == "club") return Said().also { Groups.invited(member.id, text.getJSONObject("group")) }
         if (!Club.isOpen) return sorry("Open the Book club on ${Club.name} too.")
         // One that only looks who is there must not keep this Nook awake.
         if (!text.optBoolean("quiet") && text.getString("do") != "bye") Club.touch(member.id)

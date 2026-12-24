@@ -20,6 +20,7 @@ import dev.personal.nooklauncher.catalogs.Entry
 import dev.personal.nooklauncher.catalogs.Net
 import dev.personal.nooklauncher.catalogs.Owned
 import dev.personal.nooklauncher.catalogs.Problem
+import dev.personal.nooklauncher.online.Online
 import dev.personal.nooklauncher.system.BadRequest
 import dev.personal.nooklauncher.system.HttpServer
 import dev.personal.nooklauncher.system.WhileUsed
@@ -51,6 +52,8 @@ class Encounter(val id: String, val name: String, val address: String, val port:
     @Volatile var done = false
     /** Why it came to nothing. */
     @Volatile var failed: String? = null
+    /** Their address at the online service, if they said it. */
+    @Volatile var email = ""
     val person get() = personOf(name)
 }
 
@@ -86,7 +89,7 @@ object Club {
     @Volatile private lateinit var me: Notice
     val id get() = me.id
     /** With those of earlier Nooks of yours, whose annotations you got back. Answers may still be to those. */
-    val ids get() = prefs.clubFormer + me.id
+    val ids get() = prefs.clubFormer + me.id + prefs.accountIds
 
     /** Members with whom the connection is kept, awake; from several threads. */
     @Volatile var active: Set<String> = emptySet()
@@ -104,9 +107,9 @@ object Club {
         members = Members(context)
         me = Notice(prefs.clubId ?: Secret.random(Talk.ID).hex().also { prefs.clubId = it }, false, 0, name)
         // Needs the number of this Nook.
-        Groups.prepare(context)
         Together.prepare(context)
         Mailbox.prepare(context)
+        Online.prepare(context) { changed() }
         nearby = Nearby(context, { me }, { members.all }) { main.post { nooksChanged() } }
         Net.inside[Shelf.HOST] = ::fetch
         if (Mailbox.isOn) recallShelves()
@@ -121,7 +124,10 @@ object Club {
             field = value
             listen()
             serveOrNot()
-            if (value) Mailbox.minute()
+            if (value) {
+                Mailbox.minute()
+                Online.minute()
+            }
         }
 
     /** Whether one of the Book club's own pages is on screen. */
@@ -170,6 +176,7 @@ object Club {
         nearby.look(now = pageOpen, closely = pageOpen)
         Together.meetAll(now = false)
         Mailbox.minute()
+        Online.minute()
     }
 
     fun lookNow() {
@@ -227,7 +234,7 @@ object Club {
     fun nook(id: String) = nearby.find(id)
 
     /** Somebody invites you, a member is nearby, or a Nook you haven't seen on the Book club page yet. */
-    val badge get() = Together.invitations.isNotEmpty() || Groups.invitations.isNotEmpty() || nooks.any { members.find(it.id) != null || it.id !in prefs.clubSeen }
+    val badge get() = Together.invitations.isNotEmpty() || Online.badge || nooks.any { members.find(it.id) != null || it.id !in prefs.clubSeen }
 
     private fun nooksChanged() {
         val all = nooks
@@ -561,8 +568,9 @@ object Club {
 
     /** The other person said yes or no. */
     @Synchronized
-    fun answered(from: String, yes: Boolean): JSONObject {
+    fun answered(from: String, yes: Boolean, email: String): JSONObject {
         val e = encounter?.takeIf { it.id == from && it.failed == null } ?: return JSONObject().put("error", "Start again.")
+        e.email = email.take(200)
         if (yes) e.theirs = true else if (!e.done) e.failed = "${e.name} said no."
         finish(e)
         return JSONObject()
@@ -575,7 +583,7 @@ object Club {
         e.notes = notes
         asker.execute {
             try {
-                Link.ask(e.address, e.port, "/agree", e.meeting.key, id, e.id, JSONObject().put("do", "agree")).file.close()
+                Link.ask(e.address, e.port, "/agree", e.meeting.key, id, e.id, JSONObject().put("do", "agree").put("email", if (Online.isIn) Online.account.email else "")).file.close()
                 synchronized(this) {
                     e.mine = true
                     finish(e)
@@ -591,7 +599,9 @@ object Club {
     private fun finish(e: Encounter) {
         if (e.mine && e.theirs && !e.done) {
             val now = System.currentTimeMillis()
-            members.put(Member(e.id, e.name, e.meeting.key.hex(), e.books, e.notes, since = now, last = now, address = e.address, port = e.port))
+            members.put(Member(e.id, e.name, e.meeting.key.hex(), e.books, e.notes, since = now, last = now, address = e.address, port = e.port, email = e.email))
+            // Both do this, so nobody has to answer.
+            if (e.email.isNotEmpty() && Online.isIn) Online.act("ask") { put("email", e.email) }
             e.done = true
             main.post { nearby.met(Nook(e.id, e.name, e.address, e.port, SystemClock.elapsedRealtime())) }
             Log.i(TAG, "a new member")

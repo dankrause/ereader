@@ -78,6 +78,22 @@ object Epub {
         return out
     }
 
+    /** Fonts may be disguised in any book. Anything else that is encrypted opens for one buyer only. */
+    private val HARMLESS = listOf("http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC")
+
+    /** Whether a book has copy protection, so that nobody else could read this file. */
+    fun isLocked(file: File): Boolean {
+        val zip = ZipFile(file)
+        try {
+            if (listOf("META-INF/rights.xml", "META-INF/sinf.xml", "META-INF/license.lcpl").any { zip.getEntry(it) != null }) return true
+            val list = zip.getEntry("META-INF/encryption.xml") ?: return false
+            val text = zip.getInputStream(list).use { it.reader().readText() }
+            return Regex("EncryptionMethod[^>]*Algorithm\\s*=\\s*[\"']([^\"']+)").findAll(text).any { it.groupValues[1] !in HARMLESS }
+        } finally {
+            zip.close()
+        }
+    }
+
     fun parse(file: File): Info {
         val book = Info(file.absolutePath)
         book.size = file.length()

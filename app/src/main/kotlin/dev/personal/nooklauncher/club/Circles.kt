@@ -4,7 +4,10 @@ import android.content.Context
 import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.books.Theirs
 import dev.personal.nooklauncher.books.personOf
+import dev.personal.nooklauncher.books.toJson
 import dev.personal.nooklauncher.catalogs.Entry
+import dev.personal.nooklauncher.online.Goal
+import dev.personal.nooklauncher.online.objects
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -35,6 +38,15 @@ data class Spotted(val page: Int, val pages: Int, val heading: String) {
 /** Until where everybody reads before you talk about it. The one [made] last counts. */
 data class Stop(val made: Long, val end: Spotted)
 
+/** What somebody set for all of you: a goal, or none. The one [made] last counts. */
+data class Aim(val made: Long, val goal: Goal?)
+
+/** Whether the book is finished for all of you. The one [made] last counts. */
+data class Ending(val made: Long, val on: Boolean)
+
+/** Something said about the book as a whole. */
+data class Remark(val made: Long, val text: String)
+
 enum class Part { INVITED, JOINED, LEFT }
 
 /**
@@ -51,7 +63,10 @@ data class Reader(
     val place: Spotted? = null, val hidesPlace: Boolean = false, val finished: Boolean = false,
     val stop: Stop? = null,
     /** Books they would like to read next with the others, and those of others they like, by key. */
-    val picks: List<Title> = emptyList(), val likes: Set<String> = emptySet()
+    val picks: List<Title> = emptyList(), val likes: Set<String> = emptySet(),
+    val aim: Aim? = null, val ending: Ending? = null, val remarks: List<Remark> = emptyList(),
+    /** Out of five, or none. */
+    val stars: Int = 0
 ) {
     val person get() = personOf(name)
 
@@ -61,6 +76,10 @@ data class Reader(
             stop?.let { put("stop", it.end.toJson().put("made", it.made)) }
             if (picks.isNotEmpty()) put("picks", JSONArray(picks.map { it.toJson() }))
             if (likes.isNotEmpty()) put("likes", JSONArray(likes.toList()))
+            aim?.let { put("aim", JSONObject().put("made", it.made).put("goal", it.goal?.toJson())) }
+            ending?.let { put("ending", JSONObject().put("made", it.made).put("on", it.on)) }
+            if (remarks.isNotEmpty()) put("remarks", JSONArray(remarks.map { JSONObject().put("made", it.made).put("text", it.text) }))
+            if (stars > 0) put("stars", stars)
         }
 
     companion object {
@@ -68,7 +87,9 @@ data class Reader(
             from.getString("id"), Notice.cleanName(from.getString("name")), from.getLong("stamp"), Part.values().firstOrNull { it.name == from.getString("part") } ?: Part.LEFT,
             from.optBoolean("shares"), from.optBoolean("has"), Spotted.of(from.optJSONObject("place")), from.optBoolean("hidesPlace"), from.optBoolean("finished"),
             from.optJSONObject("stop")?.let { Stop(it.getLong("made"), Spotted.of(it)!!) },
-            from.optJSONArray("picks").objects().map { Title.of(it) }, from.optJSONArray("likes")?.let { all -> (0 until all.length()).map { all.getString(it) } }.orEmpty().toSet()
+            from.optJSONArray("picks").objects().map { Title.of(it) }, from.optJSONArray("likes")?.let { all -> (0 until all.length()).map { all.getString(it) } }.orEmpty().toSet(),
+            from.optJSONObject("aim")?.let { Aim(it.getLong("made"), Goal.of(it.optJSONObject("goal"))) }, from.optJSONObject("ending")?.let { Ending(it.getLong("made"), it.optBoolean("on")) },
+            from.optJSONArray("remarks").objects().map { Remark(it.getLong("made"), it.optString("text")) }, from.optInt("stars").coerceIn(0, 5)
         )
     }
 }
@@ -81,8 +102,6 @@ data class Circle(
     val id: String, val secret: String, val book: Title,
     /** Who began it. */
     val by: String, val open: Boolean, val made: Long, val readers: List<Reader>,
-    /** The number of the [Group] that reads it, or nothing for some people you chose. */
-    val club: String = "",
     /** From here on it is only about this Nook. Whether you want the annotations of the others. */
     val takes: Boolean = true,
     /** Who invited you, and what there was to read then. */
@@ -101,6 +120,14 @@ data class Circle(
 
     val stop get() = people.mapNotNull { it.stop }.maxByOrNull { it.made }
 
+    val goal get() = readers.mapNotNull { it.aim }.maxByOrNull { it.made }?.goal
+
+    /** When you finished it together, or 0. */
+    val ended get() = readers.mapNotNull { it.ending }.maxByOrNull { it.made }?.takeIf { it.on }?.made ?: 0
+
+    /** What everybody said, the oldest first. */
+    val remarks get() = readers.flatMap { by -> by.remarks.map { Pair(by, it) } }.sortedBy { it.second.made }
+
     fun part(me: String) = find(me)?.part ?: Part.LEFT
 
     fun with(reader: Reader) = copy(readers = readers.with(reader))
@@ -111,7 +138,7 @@ data class Circle(
     /** For somebody who is invited. */
     fun invitation(news: String): JSONObject = shared().put("news", news)
 
-    private fun shared(): JSONObject = JSONObject().put("id", id).put("secret", secret).put("book", book.toJson()).put("by", by).put("open", open).put("made", made).put("club", club)
+    private fun shared(): JSONObject = JSONObject().put("id", id).put("secret", secret).put("book", book.toJson()).put("by", by).put("open", open).put("made", made)
         .put("readers", JSONArray(readers.map { it.toJson() }))
 
     fun toJson(): JSONObject = shared().put("news", news).put("takes", takes).put("from", from).put("told", JSONArray(told.toList())).put("heard", heard).put("fresh", JSONArray(fresh.toList()))
@@ -119,7 +146,7 @@ data class Circle(
     companion object {
         fun of(from: JSONObject) = Circle(
             from.getString("id"), from.getString("secret"), Title.of(from.getJSONObject("book")), from.getString("by"), from.optBoolean("open"), from.getLong("made"),
-            from.getJSONArray("readers").objects().map { Reader.of(it) }, from.optString("club"), from.optBoolean("takes", true), from.optString("from"), from.optString("news"),
+            from.getJSONArray("readers").objects().map { Reader.of(it) }, from.optBoolean("takes", true), from.optString("from"), from.optString("news"),
             from.optJSONArray("told")?.let { all -> (0 until all.length()).map { all.getString(it) } }.orEmpty().toSet(), from.optLong("heard"), from.optJSONArray("fresh")?.let { all -> (0 until all.length()).map { all.getString(it) } }.orEmpty().toSet()
         )
 
@@ -151,7 +178,8 @@ fun Circle.toPass(sets: List<Theirs>, have: Map<String, Long>) = sets.filter { s
 
 /** "Kim", "Kim and Sam", "Kim, Sam and Alex". */
 fun namesText(names: List<String>, most: Int = 6): String {
-    val all = if (names.size <= most) names else names.take(most - 1) + "${names.size - most + 1} others"
+    val some = names.mapIndexed { i, name -> if (i > 0 && name == "You") "you" else name }
+    val all = if (some.size <= most) some else some.take(most - 1) + "${some.size - most + 1} others"
     return if (all.size < 2) all.joinToString() else all.dropLast(1).joinToString(", ") + " and " + all.last()
 }
 

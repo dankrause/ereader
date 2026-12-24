@@ -24,17 +24,33 @@ import java.util.concurrent.TimeUnit
  * shelves and tags and `labelled` the books in them. Those are keyed by the book's identity rather than its path, and
  * are never cleaned up when a file disappears. `theirs` has the notes and highlights of members of the book club, kept in the same way.
  * `places`, `marks`, `words`, `answers` and `choices` are what our own reader keeps, by the key of the book too.
+ * [clubBooks] are the copies of the online clubs in [clubFolder]. They are known in the same way, but aren't in the library.
  * All database work runs on one background thread. [books], [groups] and [status] only change on the main thread, where
  * [listener] is told.
  */
 class BookStore private constructor(private val context: Context) : SQLiteOpenHelper(context, "library.db", null, 9) {
+    /** The library and the copies of the clubs. */
+    @Volatile private var all: List<Book> = emptyList()
+        set(value) {
+            field = value
+            val (club, own) = value.partition { it.path.startsWith(clubFolder.path) }
+            books = own
+            clubBooks = club
+        }
     @Volatile var books: List<Book> = emptyList()
+        private set
+    @Volatile var clubBooks: List<Book> = emptyList()
+        private set
+    /** Where the online clubs keep their books, by the checksum of the file. Out of sight of the scan and of a computer. */
+    val clubFolder = File(context.filesDir, "clubs")
+    /** The paths of those a club reads now, which count as books you are reading. */
+    @Volatile var clubOpen: Set<String> = emptySet()
         private set
     /** All your shelves and tags, also the empty ones. */
     var groups: List<Group> = emptyList()
         private set
     /** Notes and highlights of members of the book club, by the key of the book. */
-    var theirs: Map<String, List<Theirs>> = emptyMap()
+    @Volatile var theirs: Map<String, List<Theirs>> = emptyMap()
         private set
     /** What our own reader keeps, by the key of the book. */
     var readings: Map<String, Reading> = emptyMap()
@@ -117,6 +133,25 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
             db.execSQL("drop table if exists reader")
             File(context.cacheDir, "rdb").deleteRecursively()
         }
+    }
+
+    /** Any book here, by its file. */
+    fun find(path: String) = all.firstOrNull { it.path == path }
+
+    /** The book being read, which may be a club's. */
+    fun current(): Book? = reading(books, clubBooks, clubOpen).current()
+
+    /** What comes after it, without those of the clubs. */
+    fun upNext(): List<Book> = current().let { now -> books.upNext().filter { it.path != now?.path && it.key != now?.key } }
+
+    /** Your own copy counts when there are two. */
+    private fun reading(own: List<Book>, club: List<Book>, open: Set<String>) = own + club.filter { it.path in open && own.none { mine -> mine.key == it.key } }
+
+    fun setClubOpen(paths: Set<String>) {
+        if (paths == clubOpen) return
+        clubOpen = paths
+        listener?.invoke()
+        work { updateLockScreen(load()) }
     }
 
     /** Shows the cached list, then looks for changed files. */
@@ -213,7 +248,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
 
     private fun change(key: String, backUp: Boolean, new: Reading, save: (SQLiteDatabase) -> Unit) = edit({
         readings = readings + (key to new)
-        books = books.map { if (it.key == key) it.at(new.place) else it }
+        all = all.map { if (it.key == key) it.at(new.place) else it }
     }, backUp, save)
 
     private fun Book.at(place: ReadingPlace?) = if (place == null) this else copy(page = place.page, pages = place.pages, heading = place.heading)
@@ -286,7 +321,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         if (new == old) return
         edit({
             groups = groups.map { if (it == old) new else it }
-            books = books.map { b -> if (old in b.groups) b.copy(groups = b.groups.map { if (it == old) new else it }) else b }
+            all = all.map { b -> if (old in b.groups) b.copy(groups = b.groups.map { if (it == old) new else it }) else b }
         }) { db ->
             for (table in listOf("labels", "labelled")) {
                 db.execSQL("update $table set name = ? where kind = ? and name = ?", arrayOf(name, old.kind.name, old.name))
@@ -297,7 +332,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
     /** The books stay. */
     fun removeGroup(group: Group) = edit({
         groups = groups - group
-        books = books.map { if (group in it.groups) it.copy(groups = it.groups - group) else it }
+        all = all.map { if (group in it.groups) it.copy(groups = it.groups - group) else it }
     }) { db ->
         for (table in listOf("labels", "labelled")) {
             db.execSQL("delete from $table where kind = ? and name = ?", arrayOf(group.kind.name, group.name))
@@ -309,7 +344,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         if (add.isEmpty() && remove.isEmpty()) return
         edit({
             groups = (groups + add.map { it.first }).distinct()
-            books = books.map { b ->
+            all = all.map { b ->
                 val now = (b.groups - remove.filter { it.second == b.key }.map { it.first }.toSet() + add.filter { it.second == b.key }.map { it.first }).distinct()
                 if (now == b.groups) b else b.copy(groups = now)
             }
@@ -405,7 +440,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
 
     private fun saveMine(book: Book, column: String, value: Any, change: (Book) -> Book) =
         // Opening a book is not worth a copy of its own; it is saved along with the next note or mark.
-        edit({ books = books.map { if (it.key == book.key) change(it) else it } }, backUp = column != "opened") { db ->
+        edit({ all = all.map { if (it.key == book.key) change(it) else it } }, backUp = column != "opened") { db ->
             db.execSQL("insert or ignore into mine (book_key) values (?)", arrayOf(book.key))
             db.execSQL("update mine set $column = ? where book_key = ?", arrayOf<Any>(value, book.key))
         }
@@ -503,7 +538,10 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         settle()
     }
 
-    private fun countText() = booksText(readableDatabase.compileStatement("select count(*) from books").use { it.simpleQueryForLong().toInt() })
+    private fun countText() = booksText(readableDatabase.compileStatement("select count(*) from books where path not like ?").use {
+        it.bindString(1, clubFolder.path + "%")
+        it.simpleQueryForLong().toInt()
+    })
 
     fun fileMoved(book: Book, to: File): Book? {
         work {
@@ -525,7 +563,8 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         readableDatabase.rawQuery("select path, size, mtime, people from books", null).forEachRow {
             known[it.getString(0)] = Pair(if (it.isNull(3)) -1 else it.getLong(1), it.getLong(2))
         }
-        val files = Epub.findAll(arrayOf(Environment.getExternalStorageDirectory(), File("/sdcard")))
+        val own = Epub.findAll(arrayOf(Environment.getExternalStorageDirectory(), File("/sdcard")))
+        val files = own + clubFolder.listFiles().orEmpty().filter { it.name.endsWith(".epub") }
         val changed = files.filter { known[it.absolutePath] != Pair(it.length(), it.lastModified()) }
         var done = 0
         for (batch in changed.chunked(25)) {
@@ -538,7 +577,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         val gone = known.keys - files.map { it.absolutePath }.toSet()
         inTransaction { db -> gone.forEach { db.delete("books", "path = ?", arrayOf(it)) } }
         Log.i(TAG, "scan: ${files.size} files, ${changed.size} read, ${gone.size} gone, ${System.currentTimeMillis() - start} ms")
-        publish("${files.size} books")
+        publish("${own.size} books")
         LockScreen.createFolder(context)
         if (changed.isNotEmpty() || gone.isNotEmpty()) Covers.prepareAll(context, load())
     }
@@ -626,7 +665,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         main.post {
             // A change made since then isn't in this list yet, but its own publish follows.
             if (fresh != null && labels != null && upTo == asked) {
-                books = fresh
+                all = fresh
                 groups = labels
                 if (own != null) readings = own
                 if (notes != null) theirs = notes
@@ -640,7 +679,8 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
     /** Prepares the cover of the current book for the lock screen, when it isn't the one that is already there. */
     private fun updateLockScreen(books: List<Book>, force: Boolean = false) {
         if (!LockScreen.showsCover(context)) return
-        val book = books.current()
+        val (club, own) = books.partition { it.path.startsWith(clubFolder.path) }
+        val book = reading(own, club, clubOpen).current()
         val file = File(context.filesDir, "lock-cover.png")
         val name = File(context.filesDir, "lock-cover.txt")
         val wanted = book?.let { "${it.path}|${it.added}" }.orEmpty()

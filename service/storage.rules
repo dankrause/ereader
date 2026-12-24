@@ -1,0 +1,7 @@
+rules_version = '2';
+// Only the function reads and writes here.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{file=**} { allow read, write: if false; }
+  }
+}

@@ -28,10 +28,10 @@ import org.json.JSONObject
 
 /**
  * Lets Nooks that are never there at the same time exchange the same things as those on one Wi-Fi. Each leaves one
- * sealed page for every member, every club and every circle in the [Depot], and reads those of the others when they are
+ * sealed page for every member and every circle in the [Depot], and reads those of the others when they are
  * new. Books only go there when somebody needs one. It looks while the launcher is on screen, at most every half hour,
- * or soon after you did something the others wait for. Where the mailbox is, is built into the launcher, or remembered
- * from an earlier version that had it.
+ * or soon after you did something the others wait for. It is a part of the online service. The pass for it is built into
+ * the launcher, or remembered from an earlier version that had it.
  */
 @SuppressLint("StaticFieldLeak") // the application context
 object Mailbox {
@@ -50,7 +50,7 @@ object Mailbox {
     private lateinit var home: String
 
     /** Whether this launcher knows a mailbox at all. */
-    val exists get() = home.isNotEmpty()
+    val exists get() = home.isNotEmpty() && prefs.mailPass.isNotEmpty()
     @Volatile var isOn = false
         private set
 
@@ -71,12 +71,9 @@ object Mailbox {
         store = BookStore.get(from)
         api = ClubApi(from)
         prefs.forgetOldMailbox()
-        val built = from.getString(R.string.mailbox)
-        if (built.isNotEmpty()) {
-            prefs.mailAddress = built
-            prefs.mailPass = from.getString(R.string.mailbox_pass)
-        }
-        home = prefs.mailHome ?: prefs.mailAddress
+        val built = from.getString(R.string.mailbox_pass)
+        if (built.isNotEmpty()) prefs.mailPass = built
+        home = prefs.mailHome ?: from.getString(R.string.service)
         isOn = exists && !prefs.mailOff
         looked = prefs.mailLooked
     }
@@ -139,7 +136,7 @@ object Mailbox {
     }
 
     /** Every room this Nook has a say in. */
-    private fun rooms() = Club.members.all.map { it.key } + Groups.all.map { it.secret } + Together.circles.all.map { it.secret } + letters()
+    private fun rooms() = Club.members.all.map { it.key } + Together.circles.all.map { it.secret } + letters()
 
     private fun exchange(depot: Depot) {
         val rooms = rooms()
@@ -151,7 +148,6 @@ object Mailbox {
         try {
             for (letter in letters()) taken(depot, there.values, letter)
             for (member in Club.members.all) read(depot, there.values, state, room(member.key)) { fromMember(depot, there, member, it) }
-            for (group in Groups.all) if (group.part(Club.id) != Part.INVITED) read(depot, there.values, state, room(group.secret)) { Groups.learn(group.id, it, it.getString("from")) }
             for (circle in Together.circles.all) {
                 // Read once more after you join or decide to take annotations: until then they were left out.
                 val how = if (circle.takes && circle.part(Club.id) == Part.JOINED) "" else "-"
@@ -159,12 +155,9 @@ object Mailbox {
             }
             for (member in Club.members.all) {
                 val invited = Together.invitedMember(member.id)
-                val clubs = Groups.invitedMember(member.id)
-                write(depot, there, state, room(member.key), toMember(member, invited, clubs), written)
+                write(depot, there, state, room(member.key), toMember(member, invited), written)
                 invited.forEach { Together.told(it.id, member.id) }
-                clubs.forEach { Groups.told(it.id, member.id) }
             }
-            for (group in Groups.all) if (group.part(Club.id) != Part.INVITED) Groups.page(group.id)?.let { write(depot, there, state, room(group.secret), it, written) }
             for (circle in Together.circles.all) {
                 if (circle.part(Club.id) == Part.INVITED) continue
                 val room = room(circle.secret)
@@ -283,13 +276,12 @@ object Mailbox {
 
     // ---------- pages ----------
 
-    private fun toMember(member: Member, invited: List<Circle>, clubs: List<Group>) = JSONObject().put("from", Club.id).put("name", Club.name).put("clubs", JSONArray(clubs.map { it.shared() }))
+    private fun toMember(member: Member, invited: List<Circle>) = JSONObject().put("from", Club.id).put("name", Club.name)
         .put("circles", JSONArray(invited.map { Together.invitation(it) })).put("library", api.wholeLibrary(member))
         .put("mine", api.former(member)?.takeIf { it.toString().length < ClubApi.MOST / 3 }).put("had", JSONArray(prefs.clubFormer.sorted()))
         .put("wants", JSONArray(prefs.mailWants.map { it.removePrefix("http://${Shelf.HOST}/").split('/') }.filter { it[0] == member.id }.map { it[2] }.sorted()))
 
     private fun fromMember(depot: Depot, there: Map<String, Stored>, member: Member, page: JSONObject) {
-        page.optJSONArray("clubs").objects().forEach { Groups.invited(member.id, it) }
         page.optJSONArray("circles")?.let { all -> for (i in 0 until all.length()) Together.invited(member.id, JSONObject().put("circle", all.getJSONObject(i))) }
         // Kept beside the books until you ask for it.
         page.optJSONObject("library")?.let { Club.learnShelf(member, it.put("mine", page.optJSONObject("mine"))) }
@@ -326,13 +318,12 @@ object Mailbox {
         change(before).let { if (it != before) prefs.mailWants = it }
     }
 
-    /** Text that connects whoever pastes it on their Nook, and asks them into a club if you like. Null while the mailbox is off. */
-    fun letter(club: String): String? {
+    /** Text that connects whoever pastes it on their Nook. Null while the mailbox is off. */
+    fun letter(): String? {
         if (!isOn) return null
-        val group = Groups.mine.firstOrNull { it.id == club }
         val secret = Secret.random(32).hex()
         changeLetters { it + "$secret:${System.currentTimeMillis()}" }
-        return Letter(secret, Club.id, Club.name, group?.shared()?.toString().orEmpty()).toString()
+        return Letter(secret, Club.id, Club.name).toString()
     }
 
     /** Takes such a text. The answer is for people. */
@@ -340,13 +331,10 @@ object Mailbox {
         if (!isOn) throw Problem("Turn on the online mailbox first, on the Book club page of the Nook.")
         val letter = Letter.of(text) ?: throw Problem("This isn’t an invitation, or a part of it is missing.")
         if (letter.from == Club.id) throw Problem("This is your own invitation. Send it to somebody else.")
-        val club = letter.club.takeIf { it.isNotEmpty() }?.let { JSONObject(it) }
-        val known = Club.members.find(letter.from) != null
-        if (known && club == null) throw Problem("${letter.name} is a member already.")
-        if (!known) join(letter.from, letter.name, letter.secret)
-        if (club != null) Groups.invited(letter.from, club)
+        if (Club.members.find(letter.from) != null) throw Problem("You are connected with ${letter.name} already.")
+        join(letter.from, letter.name, letter.secret)
         main.post { look() }
-        return if (club == null) "${letter.name} is in your Book club now" else "The invitation to “${Group.cleanName(club.getString("name"))}” is on the Nook now"
+        return "You are connected with ${letter.name} now"
     }
 
     private fun join(id: String, name: String, secret: String) {

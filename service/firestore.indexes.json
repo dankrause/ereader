@@ -1,0 +1,12 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "people", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "clubs", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "notes", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "archive", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "waiting", "fieldPath": "json", "indexes": [] },
+    { "collectionGroup": "covers", "fieldPath": "jpg", "indexes": [] },
+    { "collectionGroup": "rooms", "fieldPath": "files", "indexes": [] }
+  ]
+}

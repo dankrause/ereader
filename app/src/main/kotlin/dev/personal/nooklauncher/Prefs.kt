@@ -55,10 +55,27 @@ class Prefs(context: Context) {
         get() = store.getString("circles", null)
         set(v) = store.edit().putString("circles", v).apply()
 
-    /** The book clubs you are in, as JSON; see [dev.personal.nooklauncher.club.Groups]. */
-    var groups: String?
-        get() = store.getString("groups", null)
-        set(v) = store.edit().putString("groups", v).apply()
+    /** Your account for the clubs, as JSON without the password; see [dev.personal.nooklauncher.online.Account]. */
+    var account: String?
+        get() = store.getString("account", null)
+        set(v) = store.edit().putString("account", v).apply()
+
+    /** The numbers of accounts that were signed in here, to know what you wrote. */
+    var accountIds: Set<String>
+        get() = store.getStringSet("accountIds", null).orEmpty().toSet()
+        set(v) = store.edit().putStringSet("accountIds", v).apply()
+
+    /** Exchange with the online clubs while the launcher is on screen, and show their books on the home page. */
+    var clubsOnline: Boolean
+        get() = store.getBoolean("clubsOnline", true)
+        set(v) = store.edit().putBoolean("clubsOnline", v).apply()
+
+    var clubsHome: Boolean
+        get() = store.getBoolean("clubsHome", true)
+        set(v) = store.edit().putBoolean("clubsHome", v).apply()
+
+    /** A computer with a stand-in for the online service, for tests. */
+    val serviceTest: String? get() = store.getString("serviceTest", null)
 
     /** The mailbox was at another service before 0.54, with a key somebody typed in. Nothing of that is needed any more. */
     fun forgetOldMailbox() {
@@ -91,11 +108,7 @@ class Prefs(context: Context) {
     /** Another mailbox than the one built in, for tests. */
     val mailHome: String? get() = store.getString("mailHome", null)
 
-    /** Where the mailbox is and its pass, from the last build that had them: builds from GitHub come without. */
-    var mailAddress: String
-        get() = store.getString("mailAddress", null).orEmpty()
-        set(v) = store.edit().putString("mailAddress", v).apply()
-
+    /** The pass of the mailbox, from the last build that had it: builds from GitHub come without. */
     var mailPass: String
         get() = store.getString("mailPass", null).orEmpty()
         set(v) = store.edit().putString("mailPass", v).apply()

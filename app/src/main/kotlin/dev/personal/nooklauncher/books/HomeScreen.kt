@@ -5,6 +5,8 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import dev.personal.nooklauncher.MainActivity
+import dev.personal.nooklauncher.online.Online
+import dev.personal.nooklauncher.online.goalText
 import dev.personal.nooklauncher.pages.Blurb
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.Script
@@ -34,10 +36,18 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     private lateinit var area: FrameLayout
     private var drawn: List<Any?>? = null
 
-    private fun candidates() = store.books.upNext().take(MAX_NEXT)
+    /** Books your clubs read now, before those to read next. Four of them fill the row. */
+    private fun ofClubs() = store.current()?.key.let { now -> Online.atHome().filter { it.key != now }.take(MOST_OF_CLUBS) }
+
+    private fun candidates(): List<Book> {
+        val club = ofClubs()
+        if (club.size == MOST_OF_CLUBS) return club
+        val keys = club.map { it.key }
+        return (club + store.upNext().filter { it.key !in keys }).take(MAX_NEXT)
+    }
 
     override fun covers() =
-        listOfNotNull(store.books.current()).map { Pair(it, large) } + candidates().map { Pair(it, small) }
+        listOfNotNull(store.current()).map { Pair(it, large) } + candidates().map { Pair(it, small) }
 
     override fun build(): View {
         area = FrameLayout(host)
@@ -46,7 +56,9 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     }
 
     /** What the page depends on, so that other library updates don't redraw it. */
-    private fun state() = listOf(store.books.current()) + candidates() + store.books.isEmpty()
+    private fun state() = listOf(store.current()) + candidates() + store.books.isEmpty() + ofClubs().size + clubLine()
+
+    override fun onClub() = onBooks()
 
     override fun onBooks() {
         if (drawn != state()) host.change(area, { covers() }) { fill() }
@@ -58,7 +70,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         val page = host.page()
         area.addView(page, FrameLayout.LayoutParams(MATCH, MATCH))
         page.addView(host.header("Reading now"))
-        val current = store.books.current()
+        val current = store.current()
         val top = host.row()
         top.gravity = Gravity.TOP
         if (current != null) {
@@ -71,7 +83,14 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         page.addView(top, host.size(-1f, 298f))
         val next = nextRow()
         if (next.childCount == 0) return
-        page.addView(Script(host, "Up next", Type.SECTION, SCRIPT_GREY), host.size(-1f, 38f).margins(host, top = 24f))
+        val heads = FrameLayout(host)
+        val clubs = minOf(ofClubs().size, next.childCount)
+        fun head(text: String, left: Int) = heads.addView(Script(host, text, Type.SECTION, SCRIPT_GREY), FrameLayout.LayoutParams(MATCH, MATCH).apply { leftMargin = left })
+        if (clubs > 0) head("Book club", 0)
+        // Above the first one that isn't a club's, but clear of the words before it.
+        val before = (0 until clubs).sumOf { i -> (next.getChildAt(i).layoutParams as LinearLayout.LayoutParams).run { width + leftMargin } }
+        if (clubs < next.childCount) head("Up next", if (clubs == 0) 0 else maxOf(host.dp(CLUB_HEAD), before + (next.getChildAt(clubs).layoutParams as LinearLayout.LayoutParams).leftMargin))
+        page.addView(heads, host.size(-1f, 38f).margins(host, top = 24f))
         page.addView(next, host.size(-1f, -2f))
     }
 
@@ -80,7 +99,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         box.addView(host.text(book.title, Type.LARGE, 4, bold = true))
         box.addText(book.authors, Type.MEDIUM, 7f)
         box.addText(book.series.orEmpty(), Type.LABEL, 6f)
-        box.addText(book.details, Type.SMALL, 6f, GREY)
+        box.addText(clubLine().ifEmpty { book.details }, Type.SMALL, 6f, GREY)
         box.addText(readingLine(book), Type.SMALL, 6f, GREY)
         if (book.description.isNotEmpty()) {
             box.addView(host.rule(), host.size(-1f, 1f).margins(host, top = 11f))
@@ -89,6 +108,12 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         }
         box.setOnClickListener { host.open(BookScreen(host, book.path)) }
         return box
+    }
+
+    /** The club that reads the current book, and its target. */
+    private fun clubLine(): String {
+        val club = store.current()?.let { Online.clubOf(it) } ?: return ""
+        return club.name + if (club.goal == null) "" else " · " + goalText(club.goal).replaceFirstChar { it.lowercase() }
     }
 
     /** As many books as fit side by side. */
@@ -123,6 +148,9 @@ class HomeScreen(host: MainActivity) : Screen(host) {
 
     private companion object {
         const val MAX_NEXT = 6
+        const val MOST_OF_CLUBS = 4
+        /** The width of the words “Book club”. */
+        const val CLUB_HEAD = 126f
         const val MIN_GAP = 12f
     }
 }

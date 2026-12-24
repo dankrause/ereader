@@ -10,12 +10,22 @@ import dev.personal.nooklauncher.MainActivity
 import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.CoverSize
 import dev.personal.nooklauncher.books.HighlightsScreen
+import dev.personal.nooklauncher.books.NoteScreen
 import dev.personal.nooklauncher.books.annotationsText
 import dev.personal.nooklauncher.books.momentText
 import dev.personal.nooklauncher.books.paintTick
 import dev.personal.nooklauncher.books.personOf
 import dev.personal.nooklauncher.catalogs.Downloads
 import dev.personal.nooklauncher.catalogs.WebCovers
+import dev.personal.nooklauncher.online.Goal
+import dev.personal.nooklauncher.online.GoalPage
+import dev.personal.nooklauncher.online.LivePage
+import dev.personal.nooklauncher.online.Stars
+import dev.personal.nooklauncher.online.goalText
+import dev.personal.nooklauncher.online.paceText
+import dev.personal.nooklauncher.online.pastDay
+import dev.personal.nooklauncher.pages.TextScreen
+import dev.personal.nooklauncher.pages.Tool
 import dev.personal.nooklauncher.pages.addSubtitle
 import dev.personal.nooklauncher.pages.addText
 import dev.personal.nooklauncher.pages.confirmButton
@@ -73,14 +83,14 @@ abstract class TogetherPage(host: MainActivity) : ClubPage(host) {
     }
 }
 
-/** A line to tick: a person or a club. */
+/** A line to tick. */
 class Choice(val id: String, val name: String, val detail: String)
 
 fun personOfGuest(guest: Guest) = personOf(guest.name)
 
 fun invitesText(count: Int) = if (count == 0) "Choose somebody" else if (count == 1) "Invite 1 person" else "Invite $count people"
 
-/** People or clubs to tick, a few at a time. */
+/** People to tick, a few at a time. */
 class GuestList(private val host: MainActivity, private val all: List<Choice>, private val isOn: (Choice) -> Boolean, private val onTick: (Choice, Boolean) -> Unit) {
     val view = FrameLayout(host)
     val height = 48f + ROW * minOf(ROWS, all.size)
@@ -122,26 +132,17 @@ class GuestList(private val host: MainActivity, private val all: List<Choice>, p
     }
 }
 
-/** Chooses with whom to read a book, one of your clubs or some people, or invites more people to one you already read with others. */
-class ReadTogetherScreen(host: MainActivity, private val book: Book, private val more: Circle? = null, from: Circle? = null, private val club: Group? = null) : TogetherPage(host) {
+/** Chooses with whom to read a book, or invites more people to one you already read with others. */
+class ReadTogetherScreen(host: MainActivity, private val book: Book, private val more: Circle? = null, from: Circle? = null) : TogetherPage(host) {
     /** Members, and those who read another book with you. */
     private val guests = (Club.members.all.map { Guest(it.id, it.name) } + from?.people.orEmpty().filter { it.id != Club.id }.map { Guest(it.id, it.name) })
         .distinctBy { it.id }.filter { more?.find(it.id)?.part?.let { part -> part == Part.LEFT } != false }
-    private val clubs = if (more == null) Groups.mine else emptyList()
-    /** The number of one club, or those of people. */
     private val chosen = HashSet<String>()
     private var shares = true
     private var open = false
-    private lateinit var go: TextView
 
     init {
-        val same = club ?: from?.let { circle -> clubs.firstOrNull { it.id == circle.club } }
-        when {
-            same != null -> chosen.add(same.id)
-            from != null -> chosen.addAll(from.people.map { it.id })
-            // With clubs, nobody may be asked by mistake.
-            clubs.isEmpty() -> chosen.addAll(guests.map { it.id })
-        }
+        chosen.addAll(from?.people?.map { it.id } ?: guests.map { it.id })
         chosen.remove(Club.id)
     }
 
@@ -149,55 +150,42 @@ class ReadTogetherScreen(host: MainActivity, private val book: Book, private val
         val screen = host.page()
         screen.addView(host.header(if (more == null) "Read together" else "Invite more", { host.back() }))
         screen.addSubtitle("${book.title} · ${book.authors}")
-        val choices = clubs.map { Choice(it.id, it.name, "Club · " + it.othersText().ifEmpty { "only you so far" }) } +
-            guests.map { Choice(it.id, personOf(it.name), if (Club.nook(it.id) != null) "Here now" else "Not here") }
-        if (choices.isEmpty()) {
-            screen.addText(if (more == null) "Connect with somebody on the Book club page first." else "All members are invited already.", Type.TEXT, 14f, lines = 2)
+        if (guests.isEmpty()) {
+            screen.addText(if (more == null) "Connect with a Nook on the same Wi-Fi first, on the Book club page." else "Everybody you know is invited already.", Type.TEXT, 14f, lines = 2)
             return screen
         }
         if (book.isPrivate) {
             screen.addText("This book has the tag “private”, so it is never sent to anybody.", Type.TEXT, 14f, lines = 2)
             return screen
         }
-        lateinit var list: GuestList
-        list = GuestList(host, choices, { it.id in chosen }) { choice, on -> tick(choice, on, list) }
+        lateinit var go: TextView
+        val list = GuestList(host, guests.map { Choice(it.id, personOf(it.name), if (Club.nook(it.id) != null) "Here now" else "Not here") }, { it.id in chosen }) { choice, on ->
+            if (on) chosen.add(choice.id) else chosen.remove(choice.id)
+            go.update(invitesText(chosen.size))
+        }
         screen.addView(list.view, host.size(-1f, list.height))
         if (more == null) {
             val marks = store.highlights(book)
             val now = if (marks.isEmpty()) "What you mark in this book from now on" else "${annotationsText(marks.size, marks.count { it.note.isNotEmpty() })}, and what you add from now on"
             screen.pair("Your annotations", now, "Don’t share", "Share", shares, 20f) { shares = it }
-            screen.pair("Others may invite more people", "Whoever joins sees what everyone here shares. In a club, everybody can join", "Off", "On", open, 18f) { open = it }
+            screen.pair("Others may invite more people", "Whoever joins sees what everyone here shares", "Off", "On", open, 18f) { open = it }
         }
-        go = host.mainButton(goText()) { go() }
+        go = host.mainButton(invitesText(chosen.size)) { go() }
         screen.addView(go, host.size(220f, ACTION).margins(host, top = 24f))
         screen.addText("Each of them decides whether to take the book and the annotations. Who isn’t there gets the invitation next time.", Type.SMALL, 14f, GREY, 2)
+        if (more == null) screen.addText("This works without an account. To read one book after another, or with friends far away, begin a club on the Book club page.", Type.SMALL, 8f, GREY, 2)
         return screen
     }
 
-    private fun club() = clubs.firstOrNull { it.id in chosen }
-
-    /** Either one club or some people. */
-    private fun tick(choice: Choice, on: Boolean, list: GuestList) {
-        val isClub = clubs.any { it.id == choice.id }
-        val others = if (!on) emptyList() else if (isClub) chosen.toList() else listOfNotNull(club()?.id)
-        chosen.removeAll(others.toSet())
-        if (on) chosen.add(choice.id) else chosen.remove(choice.id)
-        go.update(goText())
-        if (others.isNotEmpty()) list.redraw()
-    }
-
-    private fun goText() = if (club() != null) "Read with this club" else invitesText(chosen.size)
-
     private fun go() {
-        val club = club()
-        val some = if (club != null) club.present.filter { it.id != Club.id }.map { Guest(it.id, it.name) } else guests.filter { it.id in chosen }
-        if (some.isEmpty() && club == null) return
+        val some = guests.filter { it.id in chosen }
+        if (some.isEmpty()) return
         if (more != null) {
             Together.invite(more.id, some)
             return host.back()
         }
-        val id = Together.begin(book, some, shares, open, club?.id.orEmpty())
-        host.back(if (this.club != null) 2 else 1)
+        val id = Together.begin(book, some, shares, open)
+        host.back()
         host.open(CircleScreen(host, id))
     }
 }
@@ -233,7 +221,6 @@ class InvitationScreen(host: MainActivity, private val id: String) : TogetherPag
         words.addView(host.text(circle.book.title, Type.BOOK, 3, bold = true))
         words.addText(circle.book.authors, Type.MEDIUM, 6f, lines = 2)
         words.addText(listOf(if (mine != null) "You have this book" else "%.1f MB".format(Locale.US, maxOf(0.1, circle.book.size / 1e6)), "From $from").joinToString(" · "), Type.SMALL, 6f, GREY)
-        Groups.find(circle.club)?.let { words.addText(it.name, Type.TEXT, 12f) }
         words.addText("With ${namesText(circle.people.filter { it.id != Club.id }.map { it.person })}", Type.TEXT, 12f, lines = 3)
         words.addView(View(host), LinearLayout.LayoutParams(MATCH, 0, 1f))
         val buttons = host.row()
@@ -291,7 +278,7 @@ class CircleScreen(host: MainActivity, private val id: String) : TogetherPage(ho
 
     private fun statusText(circle: Circle): String {
         val others = circle.people.size - 1
-        return (Groups.find(circle.club)?.let { it.name + " · " } ?: "") + "You and ${if (others == 1) "1 other" else "$others others"} · " + if (circle.heard == 0L) "Nothing exchanged yet" else "Last exchanged ${momentText(host, circle.heard)}"
+        return "You and ${if (others == 1) "1 other" else "$others others"} · " + (if (circle.ended > 0) "finished ${pastDay(circle.ended, System.currentTimeMillis())} · " else "") + if (circle.heard == 0L) "Nothing exchanged yet" else "Last exchanged ${momentText(host, circle.heard)}"
     }
 
     private fun newsText(circle: Circle): String {
@@ -300,7 +287,7 @@ class CircleScreen(host: MainActivity, private val id: String) : TogetherPage(ho
         return if (all == 0) "" else (if (all == 1) "1 is new" else "$all are new") + ": " + new.joinToString(", ") { "${it.first} from ${it.second}" }
     }
 
-    private fun state(circle: Circle) = listOf(page, circle.readers.map { it.name + detail(circle, it) }, Together.sets(circle).sumOf { it.marked }, bookText(circle)).joinToString("|")
+    private fun state(circle: Circle) = listOf(page, circle.readers.map { it.name + detail(circle, it) }, circle.goal, circle.ended, circle.remarks.size, circle.readers.map { it.stars }, Together.sets(circle).sumOf { it.marked }, bookText(circle)).joinToString("|")
 
     private fun bookText(circle: Circle): String {
         val download = Downloads.get(host).of(Together.entry(circle))
@@ -333,23 +320,54 @@ class CircleScreen(host: MainActivity, private val id: String) : TogetherPage(ho
         column.addView(actions, host.size(-1f, ACTION).margins(host, top = 8f))
         column.addText(bookText(circle), Type.LABEL, 8f, lines = 2)
 
+        if (circle.ended == 0L) goal(column, circle, book) else ratings(column, circle)
         val sets = Together.sets(circle).filter { it.marked > 0 }
         val mine = if (book != null) store.highlights(book).size else 0
         val all = mine + sets.sumOf { it.marked }
-        val list = if (book != null && all > 0) arrayOf<View>(host.link("All $all ›") {
-            host.open(HighlightsScreen(host, book))
-        }) else emptyArray()
-        column.addView(host.scriptSection("Annotations", *list), host.size(-1f, 36f).margins(host, top = 14f))
+        val list = if (book != null && all > 0) arrayOf<View>(host.link("To talk about ›") { host.open(TalkScreen(host, id)) }, host.link("All $all ›") { host.open(HighlightsScreen(host, book)) }) else emptyArray()
+        column.addView(host.scriptSection("Annotations", *list), host.size(-1f, 36f).margins(host, top = 10f))
         column.addText(news.ifEmpty { if (all == 0) "None yet" else "Nothing new since you last looked" }, Type.TEXT, 6f, if (news.isEmpty()) GREY else BLACK)
+        remarks(column, circle)
         people(column, circle)
         val links = host.row()
-        links.addView(host.link("To talk about ›") { host.open(TalkScreen(host, id)) }, host.size(-2f, TARGET))
-        links.addView(host.link("Where everyone is ›") { host.open(WhereScreen(host, id)) }, host.size(-2f, TARGET).margins(host, left = 26f))
-        links.addView(host.link("What next? ›") { host.open(NextScreen(host, id)) }, host.size(-2f, TARGET).margins(host, left = 26f))
+        links.addView(host.link("Where everyone is ›") { host.open(WhereScreen(host, id)) }, host.size(-2f, TARGET))
+        links.addView(host.link("What next? ›") { host.open(NextScreen(host, id)) }, host.size(-2f, TARGET).margins(host, left = 22f))
+        val over = circle.ended > 0
+        links.addView(host.confirmButton(if (over) "Read on" else "Finish it", "Tap again") { Together.end(id, !over) }, host.size(100f, TARGET).margins(host, left = 22f))
         column.addView(View(host), LinearLayout.LayoutParams(MATCH, 0, 1f))
         column.addView(links, host.size(-1f, TARGET).apply { bottomMargin = host.dp(14f) })
         area.removeAllViews()
         area.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
+
+    private fun goal(column: LinearLayout, circle: Circle, book: Book?) {
+        column.addView(host.scriptSection("Reading target", host.link("Change ›") { host.open(CircleGoalScreen(host, id)) }), host.size(-1f, 36f).margins(host, top = 10f))
+        val place = book?.let { store.reading(it.key).place }
+        val pace = paceText(circle.goal, place?.page ?: book?.page ?: 0, place?.pages ?: book?.pages ?: 0, System.currentTimeMillis())
+        column.addText(goalText(circle.goal) + "." + if (pace.isEmpty()) "" else " $pace", Type.TEXT, 6f, lines = 2)
+    }
+
+    /** Once the book is finished, as on the shelf of a club. */
+    private fun ratings(column: LinearLayout, circle: Circle) {
+        column.addView(host.scriptSection("Ratings"), host.size(-1f, 36f).margins(host, top = 10f))
+        val line = host.row()
+        line.addView(host.label("Yours", Type.TEXT, bold = true), weight())
+        line.addView(Stars(host, circle.find(Club.id)?.stars ?: 0) { Together.rate(id, it) }, host.size(150f, TARGET))
+        column.addView(line, host.size(-1f, TARGET).margins(host, top = 4f))
+        val others = circle.readers.filter { it.id != Club.id && it.stars > 0 }
+        column.addText(others.joinToString(" · ") { "${it.person}: ${it.stars} of 5 stars" }, Type.SMALL, 4f, GREY, 2)
+    }
+
+    private fun remarks(column: LinearLayout, circle: Circle) {
+        val all = circle.remarks
+        val write = host.link("Write one ›") {
+            host.open(NoteScreen(host, "Everybody who reads this with you can see it", "", Tool.CLUB, "My comment") { Together.remark(id, it) })
+        }
+        val text = { all.joinToString("\n\n") { (by, one) -> "${if (by.id == Club.id) "You" else by.person}, ${pastDay(one.made, System.currentTimeMillis())}: ${one.text}" } }
+        val links = if (all.isEmpty()) arrayOf(write) else arrayOf(host.link(if (all.size == 1) "Read it ›" else "All ${all.size} ›") { host.open(TextScreen(host, "Comments", text(), Tool.CLUB)) }, write)
+        column.addView(host.scriptSection("Comments", *links), host.size(-1f, 36f).margins(host, top = 10f))
+        val last = all.lastOrNull()
+        column.addText(if (last == null) "None yet" else "${if (last.first.id == Club.id) "You" else last.first.person}: ${last.second.text}", Type.TEXT, 6f, if (last == null) GREY else BLACK, 2)
     }
 
     private fun people(column: LinearLayout, circle: Circle) {
@@ -359,8 +377,8 @@ class CircleScreen(host: MainActivity, private val id: String) : TogetherPage(ho
         val links = ArrayList<View>()
         if (pages > 1) links.add(host.link("Page ${page + 1} of $pages ›") { turnTo((page + 1) % pages) })
         val book = Together.book(circle)
-        if (book != null && circle.club.isEmpty() && (circle.open || circle.by == Club.id)) links.add(host.link("Invite more ›") { host.open(ReadTogetherScreen(host, book, more = circle)) })
-        column.addView(host.scriptSection("People", *links.toTypedArray()), host.size(-1f, 36f).margins(host, top = 14f))
+        if (book != null && (circle.open || circle.by == Club.id)) links.add(host.link("Invite more ›") { host.open(ReadTogetherScreen(host, book, more = circle)) })
+        column.addView(host.scriptSection("People", *links.toTypedArray()), host.size(-1f, 36f).margins(host, top = 10f))
         others.drop(page * ROWS).take(ROWS).forEachIndexed { i, reader ->
             if (i > 0) column.addView(host.rule())
             column.person(reader.person, detail(circle, reader), ROW)
@@ -371,7 +389,7 @@ class CircleScreen(host: MainActivity, private val id: String) : TogetherPage(ho
     private fun detail(circle: Circle, reader: Reader): String {
         val marked = Together.sets(circle).firstOrNull { it.member == reader.id }?.marked ?: 0
         return when {
-            reader.part == Part.INVITED -> if (circle.club.isEmpty() && circle.by == Club.id && reader.id !in circle.told) "Has not seen the invitation yet" else "Invited, not answered yet"
+            reader.part == Part.INVITED -> if (circle.by == Club.id && reader.id !in circle.told) "Has not seen the invitation yet" else "Invited, not answered yet"
             else -> listOfNotNull(
                 if (Club.nook(reader.id) != null) "Here now" else null,
                 if (!reader.has) "Doesn’t have the book yet" else if (reader.finished) "Has finished" else reader.place?.let { "At ${it.page * 100 / maxOf(1, it.pages)}%" },
@@ -417,8 +435,8 @@ class CircleScreen(host: MainActivity, private val id: String) : TogetherPage(ho
     }
 
     private companion object {
-        const val ROW = 46f
-        const val ROWS = 4
+        const val ROW = 44f
+        const val ROWS = 3
     }
 }
 
@@ -442,5 +460,45 @@ class CircleSettingsScreen(host: MainActivity, private val id: String) : Togethe
             host.back(2)
         }, host.size(200f, TARGET).margins(host, top = 12f))
         return screen
+    }
+}
+
+/** For a book you read together. There are no votes here: anybody can set it. */
+class CircleGoalScreen(host: MainActivity, private val id: String) : GoalPage(host) {
+    private val circle get() = Together.circles.find(id)
+    override fun words() = circle?.book?.title.orEmpty()
+    override val before get() = circle?.goal
+    override val copy get() = circle?.let { Together.book(it) }
+    override val about = "Everybody sees the same target, and anybody can change it."
+    override val action = "Set this"
+    override fun use(goal: Goal?) = Together.aim(id, goal)
+}
+
+/** The books you have finished together, with or without an account. */
+class FinishedTogetherScreen(host: MainActivity) : LivePage(host) {
+    override val title = "Finished together"
+    override fun words() = "Books you read with others, outside of a club"
+    private var page = 0
+    override fun state() = listOf(page, Together.finished.map { it.id + it.readers.map { r -> r.stars } })
+
+    override fun LinearLayout.fill() {
+        val all = Together.finished
+        val pages = pageCount(all.size, ROWS)
+        page = page.coerceIn(0, pages - 1)
+        rows(all.drop(page * ROWS).take(ROWS)) { circle ->
+            val stars = circle.readers.filter { it.stars > 0 }.map { it.stars }
+            val rating = if (stars.isEmpty()) "" else " · " + String.format(Locale.US, "%.1f", stars.average()).removeSuffix(".0") + " of 5 stars"
+            person(circle.book.title, "With ${namesText(circle.readers.filter { it.id != Club.id }.map { it.person }, 3)} · ${pastDay(circle.ended, now)}$rating", 52f) {
+                end(host.link("Open ›") { host.open(CircleScreen(host, circle.id)) })
+            }
+        }
+        bottom(*turnLink(page, pages) {
+            page = it
+            redraw()
+        })
+    }
+
+    private companion object {
+        const val ROWS = 9
     }
 }

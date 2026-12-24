@@ -20,7 +20,6 @@ import dev.personal.nooklauncher.books.freeFile
 import dev.personal.nooklauncher.books.named
 import dev.personal.nooklauncher.books.peopleOf
 import dev.personal.nooklauncher.catalogs.Problem
-import dev.personal.nooklauncher.club.Groups
 import dev.personal.nooklauncher.club.Mailbox
 import dev.personal.nooklauncher.system.BadRequest
 import dev.personal.nooklauncher.system.HttpServer
@@ -143,7 +142,7 @@ class WebApi(private val context: Context) {
             .put("shelves", names(groups, Kind.SHELF)).put("tags", names(groups, Kind.TAG))
     }
 
-    private fun club() = JSONObject().put("mailbox", Mailbox.isOn).put("clubs", JSONArray(Groups.mine.map { JSONObject().put("id", it.id).put("name", it.name) }))
+    private fun club() = JSONObject().put("mailbox", Mailbox.isOn)
 
     private fun names(groups: List<Group>, kind: Kind) = JSONArray(groups.filter { it.kind == kind }.map { it.name })
 
@@ -314,7 +313,7 @@ class WebApi(private val context: Context) {
                 zips[token] = ids(data).mapNotNull { find(it)?.path }
                 return json(JSONObject().put("url", "/api/zip/$token"))
             }
-            "invite" -> return json(JSONObject().put("text", Mailbox.letter(data.optString("club")) ?: throw BadRequest(400, "Turn on the online mailbox on the Nook first.")))
+            "invite" -> return json(JSONObject().put("text", Mailbox.letter() ?: throw BadRequest(400, "Turn on the online mailbox on the Nook first.")))
             "accept" -> return try {
                 val words = Mailbox.accept(data.getString("text"))
                 json(club().put("words", words))

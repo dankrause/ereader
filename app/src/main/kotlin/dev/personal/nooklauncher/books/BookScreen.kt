@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.personal.nooklauncher.MainActivity
+import dev.personal.nooklauncher.catalogs.tool
 import dev.personal.nooklauncher.club.CircleScreen
 import dev.personal.nooklauncher.club.Club
 import dev.personal.nooklauncher.club.Member
@@ -12,6 +13,8 @@ import dev.personal.nooklauncher.club.Offered
 import dev.personal.nooklauncher.club.OffersScreen
 import dev.personal.nooklauncher.club.ReadTogetherScreen
 import dev.personal.nooklauncher.club.Together
+import dev.personal.nooklauncher.online.Online
+import dev.personal.nooklauncher.online.OnlineClubScreen
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.Tool
 import dev.personal.nooklauncher.pages.addText
@@ -44,7 +47,7 @@ class BookScreen(host: MainActivity, private val path: String) : Screen(host) {
 
     override val tool = Tool.LIBRARY
 
-    private fun book() = store.books.firstOrNull { it.path == path }
+    private fun book() = store.find(path)
 
     override fun covers() = listOfNotNull(book()).map { Pair(it, cover) }
 
@@ -64,12 +67,16 @@ class BookScreen(host: MainActivity, private val path: String) : Screen(host) {
         screen.addView(top, host.size(-1f, 260f).margins(host, top = 6f))
 
         val groups = host.row()
-        groups.addView(host.label(groupsLine(book), Type.LABEL, color = GREY), weight())
-        val circle = Together.of(book)
-        if (Club.members.all.isNotEmpty()) groups.addView(host.link("Read together ›") {
-            host.open(if (circle == null) ReadTogetherScreen(host, book) else CircleScreen(host, circle.id))
-        }, host.size(-2f, TARGET).margins(host, left = 14f))
-        groups.addView(host.link("Shelves and tags ›") { host.open(OrganizeScreen(host, book.path)) }, host.size(-2f, TARGET).margins(host, left = 14f))
+        val club = Online.clubOf(book)
+        // The club's own copy isn't in the library, so it has no shelves.
+        val isClubs = store.clubBooks.any { it.path == path }
+        val words = host.label(if (isClubs) "The copy of ${club?.name ?: "a club"}, not in your library" else groupsLine(book), Type.LABEL, color = GREY)
+        groups.addView(words, weight())
+        if (club != null) groups.addView(host.link("Book club ›") { host.open(OnlineClubScreen(host, club.id)) }, host.size(-2f, TARGET).margins(host, left = 14f))
+        if (isClubs) groups.addView(host.link("Add to library") {
+            words.update("Copying…")
+            Online.addToLibrary(book) { if (host.shows(this)) words.update(it) }
+        }, host.size(-2f, TARGET).margins(host, left = 14f)) else own(groups, book, club != null)
         screen.addView(groups, host.size(-1f, TARGET).margins(host, top = 10f))
 
         val annotated = store.theirs[book.key].orEmpty()
@@ -96,6 +103,15 @@ class BookScreen(host: MainActivity, private val path: String) : Screen(host) {
         if (notes.size == 1) host.textSection(screen, ofPerson(notes[0].who, "note"), notes[0].note, theirLines, Tool.LIBRARY)
         else host.textSection(screen, "Members’ notes", notes.joinToString("\n\n") { "${it.who}: ${it.note}" }, theirLines, Tool.LIBRARY)
         return screen
+    }
+
+    private fun own(line: LinearLayout, book: Book, inClub: Boolean) {
+        val circle = Together.of(book)
+        // One of the two is enough; there is no room for both.
+        if (!inClub && Club.members.all.isNotEmpty()) line.addView(host.link("Read together ›") {
+            host.open(if (circle == null) ReadTogetherScreen(host, book) else CircleScreen(host, circle.id))
+        }, host.size(-2f, TARGET).margins(host, left = 14f))
+        line.addView(host.link("Shelves and tags ›") { host.open(OrganizeScreen(host, book.path)) }, host.size(-2f, TARGET).margins(host, left = 14f))
     }
 
     /** A line with how many passages are marked, and by whom. */

@@ -17,7 +17,7 @@ import java.io.InputStream
 data class Stored(val name: String, val id: String, val time: Long, val size: Long)
 
 /**
- * The service that keeps the files of the mailbox: `mailbox/worker.js`, at Cloudflare. It only sees encrypted files
+ * The service that keeps the files of the mailbox: `service/functions/mailbox.js`. It only sees encrypted files
  * with names that mean nothing, see [Post], and only shows those in rooms one can name. Not for the main thread.
  */
 class Depot(private val context: Context, private val home: String, private val pass: String) {

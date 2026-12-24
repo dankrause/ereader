@@ -62,7 +62,7 @@ import dev.personal.nooklauncher.ui.weight
  * word to look it up or to mark a passage. The page itself never moves: controls and panels lie over it.
  */
 class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
-    private val book: Book? = store.books.firstOrNull { it.path == path }
+    private val book: Book? = store.find(path)
     private val open = OpenBook(host, path, book?.language.orEmpty().let { it.isEmpty() || it.startsWith("en", true) })
     private var own = book?.let { store.reading(it.key).place?.own } ?: false
 

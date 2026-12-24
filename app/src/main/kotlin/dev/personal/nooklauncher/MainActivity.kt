@@ -254,7 +254,7 @@ class MainActivity : Activity() {
             Tool.LIBRARY -> if ((stack.last() as? LibraryScreen)?.isWhole != true) goTo(LibraryScreen(this))
             Tool.CATALOGS -> if (stack.last() !is CatalogsScreen) goTo(CatalogsScreen(this))
             Tool.SETTINGS -> if (stack.last() !is SettingsScreen) goTo(SettingsScreen(this))
-            Tool.OPEN_BOOK -> BookStore.get(this).books.current()?.let { read(it) }
+            Tool.OPEN_BOOK -> BookStore.get(this).current()?.let { read(it) }
             Tool.CLUB -> if (stack.last() !is ClubScreen) goTo(ClubScreen(this))
         }
     }

@@ -1,12 +1,12 @@
-// Asks a running mailbox: node --test, with HOME_URL and PASS in the environment. See the README.
+// The mailbox for Nooks without an account, in the emulators: see the README.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 
-const home = process.env.HOME_URL ?? 'http://127.0.0.1:8787';
+const home = process.env.HOME_URL ?? 'http://127.0.0.1:5001/demo-nook/us-central1/api';
 const pass = process.env.PASS ?? 'test';
 const hex = () => randomBytes(16).toString('hex');
-const ask = (path, options = {}) => fetch(home + path, { ...options, headers: { Authorization: `Bearer ${pass}` } });
+const ask = (path, options = {}) => fetch(home + path, { ...options, headers: { Authorization: `Bearer ${pass}`, 'Content-Type': path === '/look' ? 'application/json' : 'application/octet-stream' } });
 const look = async (...rooms) => (await (await ask('/look', { method: 'POST', body: JSON.stringify({ rooms }) })).json()).files;
 const put = (name, body) => ask(`/file/${name}`, { method: 'PUT', body });
 const get = async (name) => Buffer.from(await (await ask(`/file/${name}`)).arrayBuffer());

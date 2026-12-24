@@ -10,9 +10,24 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.personal.nooklauncher.MainActivity
 import dev.personal.nooklauncher.books.annotationsText
+import dev.personal.nooklauncher.books.booksText
 import dev.personal.nooklauncher.books.dayText
+import dev.personal.nooklauncher.books.momentText
 import dev.personal.nooklauncher.books.ofPerson
 import dev.personal.nooklauncher.catalogs.Owned
+import dev.personal.nooklauncher.catalogs.tool
+import dev.personal.nooklauncher.online.AccountScreen
+import dev.personal.nooklauncher.online.AddFriendScreen
+import dev.personal.nooklauncher.online.CheckMailScreen
+import dev.personal.nooklauncher.online.ClubInviteScreen
+import dev.personal.nooklauncher.online.CodeScreen
+import dev.personal.nooklauncher.online.FriendScreen
+import dev.personal.nooklauncher.online.NewClubScreen
+import dev.personal.nooklauncher.online.Online
+import dev.personal.nooklauncher.online.OnlineClub
+import dev.personal.nooklauncher.online.OnlineClubScreen
+import dev.personal.nooklauncher.online.OnlinePage
+import dev.personal.nooklauncher.online.SignInScreen
 import dev.personal.nooklauncher.pages.SUBTITLE
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.Tool
@@ -28,12 +43,12 @@ import dev.personal.nooklauncher.pages.offOn
 import dev.personal.nooklauncher.pages.page
 import dev.personal.nooklauncher.pages.scriptSection
 import dev.personal.nooklauncher.pages.showKeyboard
+import dev.personal.nooklauncher.pages.text
 import dev.personal.nooklauncher.system.online
 import dev.personal.nooklauncher.system.ownAddress
 import dev.personal.nooklauncher.ui.ACTION
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
-import dev.personal.nooklauncher.ui.SwapGroup
 import dev.personal.nooklauncher.ui.TARGET
 import dev.personal.nooklauncher.ui.Type
 import dev.personal.nooklauncher.ui.button
@@ -46,7 +61,6 @@ import dev.personal.nooklauncher.ui.pageCount
 import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.rule
 import dev.personal.nooklauncher.ui.size
-import dev.personal.nooklauncher.ui.textPainter
 import dev.personal.nooklauncher.ui.update
 import dev.personal.nooklauncher.ui.weight
 
@@ -60,35 +74,86 @@ abstract class ClubPage(host: MainActivity) : Screen(host) {
     protected fun LinearLayout.heading(text: String, top: Float) = addView(host.label(text, Type.ROW, bold = true), host.size(-1f, -2f).margins(host, top = top))
 }
 
-/** The first page: who is nearby, and your members. */
-class ClubScreen(host: MainActivity, private val connects: Boolean = false) : ClubPage(host) {
+/** What the pages have in common where somebody new can knock, and be asked to connect. */
+abstract class NearbyPage(host: MainActivity) : OnlinePage(host) {
+    private var asking = false
+    private lateinit var status: TextView
+
+    protected fun strangers() = Club.nooks.filter { Club.members.find(it.id) == null }.sortedByDescending { it.isOpen }.take(MOST_NEW)
+
+    protected fun nearbyState() = online(host).toString() + strangers().joinToString { it.id + it.name + it.isOpen } + Club.members.all.none { Club.nook(it.id) != null }
+
+    /** Nooks on the same Wi-Fi that you aren't connected with. [status] is where it says how that goes. */
+    protected fun LinearLayout.nearby(status: TextView, top: Float) {
+        this@NearbyPage.status = status
+        addView(host.scriptSection("On this Wi-Fi", host.link("Look again") { Club.lookNow() }), host.size(-1f, 36f).margins(host, top = top))
+        val new = strangers()
+        if (!online(host)) return addText("The Nook is not connected to Wi-Fi. You can turn it on in Settings.", Type.TEXT, 10f, lines = 2)
+        new.forEachIndexed { i, nook ->
+            if (i > 0) addView(host.rule())
+            person(nook.name.ifEmpty { "Another Nook" }, if (nook.isOpen) "Not connected before" else "To connect, open the Book club there too", 54f) {
+                if (nook.isOpen) addView(host.mainButton("Connect") { connect(nook) }, host.size(92f, TARGET))
+            }
+        }
+        if (new.isNotEmpty()) return
+        addText(if (Club.members.all.none { Club.nook(it.id) != null }) "Looking for other Nooks…" else "Nobody new", Type.TEXT, 10f)
+        addText("Open “Add a friend” on the other Nook too. Both have to be on the same Wi-Fi.", Type.SMALL, 6f, GREY, 2)
+    }
+
+    private fun connect(nook: Nook) {
+        if (asking) return
+        asking = true
+        Club.connect(nook) {
+            asking = false
+            if (host.shows(this)) status.update(it)
+        }
+        status.update("Asking ${nook.name}…")
+    }
+
+    /** Both Nooks know the number to compare. */
+    protected fun meetIfReady(): Boolean {
+        Club.openDoor()
+        if (Club.encounter?.ready != true) return false
+        asking = false
+        host.open(ConnectScreen(host))
+        return true
+    }
+
+    override fun onLeave() {
+        Club.door = false
+    }
+
+    private companion object {
+        const val MOST_NEW = 2
+    }
+}
+
+/** The first page: your clubs, the books you read with somebody, and your friends. */
+class ClubScreen(host: MainActivity) : NearbyPage(host) {
     private lateinit var area: FrameLayout
     private lateinit var status: TextView
     private var shown = ""
-    private var page = 0
-    /** Why the last try to connect failed. */
-    private var problem = ""
+    private var clubPage = 0
+    private var circlePage = 0
+    private var friendPage = 0
     private var asking = false
+    private var problem = ""
 
     override fun build(): View {
         Club.openDoor()
+        Online.freshen()
         val screen = host.page()
-        screen.addView(if (connects) host.header("Connect a Nook", { host.back() }) else host.header("Book club"))
+        screen.addView(host.header("Book club"))
         status = screen.addSubtitle(statusText())
         area = FrameLayout(host)
         screen.addView(area, LinearLayout.LayoutParams(MATCH, 0, 1f))
-        if (isShort) {
-            screen.addView(host.link("Connect a Nook, and settings ›") { host.open(ClubScreen(host, connects = true)) }, host.size(-2f, TARGET).apply { bottomMargin = host.dp(14f) })
-            fill()
-            return screen
+        val links = host.row()
+        links.addView(host.link("Nooks nearby ›") { host.open(NearbyScreen(host)) }, host.size(-2f, TARGET))
+        if (Online.isIn) {
+            links.addView(host.link("Account and settings ›") { host.open(AccountScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 22f))
+            links.addView(host.link("Exchange now") { if (!Online.isBusy) Online.sync() }, host.size(-2f, TARGET).margins(host, left = 22f))
         }
-        screen.choice("Look for Nooks while the launcher is open", "Others can notice yours too. Stops while the Nook sleeps.", Club.looks, 0f) { Club.looks = it }
-        val more = host.row()
-        more.addView(host.link("Change your name ›") { host.open(ClubNameScreen(host)) })
-        more.addView(host.link("Connect via IP address ›") { host.open(ClubAddressScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))
-        more.addView(host.link("Online mailbox ›") { host.open(MailboxScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))
-        // The round button of the toolbar rises above it.
-        screen.addView(more, host.size(-1f, TARGET).margins(host, top = 6f).apply { bottomMargin = host.dp(12f) })
+        screen.addView(links, host.size(-1f, TARGET).apply { bottomMargin = host.dp(14f) })
         fill()
         return screen
     }
@@ -96,151 +161,125 @@ class ClubScreen(host: MainActivity, private val connects: Boolean = false) : Cl
     private fun statusText() = when {
         asking -> status.text.toString()
         problem.isNotEmpty() -> problem
-        else -> "Others see this Nook as “${Club.name}”"
-    }
-
-    private fun strangers() = Club.nooks.filter { Club.members.find(it.id) == null }.sortedByDescending { it.isOpen }.take(MOST_NEW)
-
-    private val circles get() = Together.invitations + Together.reading.sortedByDescending { it.made }
-
-    /** With books you read together there is less room, so how to connect has a page of its own. */
-    private val isShort get() = !connects && (circles.isNotEmpty() || groups.isNotEmpty())
-
-    /** Invitations first. */
-    private val groups get() = Groups.invitations + Groups.mine
-
-    /** The words in the place of new Nooks are higher than a row. */
-    private fun rows() = if (isShort) ROWS - minOf(circles.size, MOST_CIRCLES) - minOf(maxOf(1, groups.size), MOST_CIRCLES) else ROWS - maxOf(1, strangers().size)
-
-    private fun state() = listOf(online(host), page, circlePage, groupPage, isShort, groups.map { it.id + it.name + it.part(Club.id) + it.othersText() }, circles.map { it.id + it.part(Club.id) + circleText(it) }, strangers().map { it.id + it.name + it.isOpen }, Club.members.all.map { it.id + it.name + detail(it) + reachable(it) }).joinToString("|")
-
-    private fun fill() {
-        shown = state()
-        wasShort = isShort
-        val column = host.column()
-        if (isShort) {
-            clubs(column)
-            if (circles.isNotEmpty()) together(column)
-            members(column)
-            area.removeAllViews()
-            area.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
-            return
-        }
-        column.addView(host.scriptSection("Nearby"), host.size(-1f, 36f).margins(host, top = 12f))
-        val new = strangers()
-        when {
-            !online(host) -> column.addText("The Nook is not connected to Wi-Fi. You can turn it on in Settings.", Type.MEDIUM, 10f, lines = 2)
-            new.isNotEmpty() -> new.forEachIndexed { i, nook -> column.nook(i, nook.name.ifEmpty { "Another Nook" }, knock(nook)) {
-                if (nook.isOpen) addView(host.mainButton("Connect") { connect(nook) }, host.size(92f, ACTION))
-            } }
-            else -> {
-                val looking = Club.members.all.none { Club.nook(it.id) != null }
-                column.addText(if (looking) "Looking for other Nooks…" else "Nobody new", Type.MEDIUM, 10f)
-                column.addText("Open this page on the other Nook too. Both have to be on the same Wi-Fi.", Type.LABEL, 8f, GREY, 2)
-                column.addView(host.button("Look again") { Club.lookNow() }, host.size(110f, TARGET).margins(host, top = 14f))
-            }
-        }
-        members(column)
-        area.removeAllViews()
-        area.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
-    }
-
-    private var circlePage = 0
-    private var groupPage = 0
-
-    private fun clubs(column: LinearLayout) {
-        val all = groups
-        val pages = pageCount(all.size, MOST_CIRCLES)
-        groupPage = groupPage.coerceIn(0, pages - 1)
-        val links = ArrayList<View>()
-        if (pages > 1) links.add(host.link("Page ${groupPage + 1} of $pages ›") {
-            groupPage = (groupPage + 1) % pages
-            host.change(area) { fill() }
-        })
-        links.add(newClub())
-        column.addView(host.scriptSection("Clubs", *links.toTypedArray()), host.size(-1f, 36f).margins(host, top = 6f))
-        if (all.isEmpty()) column.addText("With a club, you read one book after another with the same people. You can be in several.", Type.TEXT, 8f, GREY, 2)
-        all.drop(groupPage * MOST_CIRCLES).take(MOST_CIRCLES).forEachIndexed { i, group ->
-            val invited = group.part(Club.id) == Part.INVITED
-            val open = { host.open(if (invited) GroupInvitationScreen(host, group.id) else GroupScreen(host, group.id)) }
-            val others = group.othersText()
-            column.nook(i, group.name, if (invited) "${group.find(group.from)?.person ?: "Somebody"} asks you to join" else if (others.isEmpty()) "Only you so far" else "With $others") {
-                if (invited) addView(host.mainButton("Look") { open() }, host.size(92f, TARGET)) else {
-                    addView(host.link("Open ›") { open() }, host.size(-2f, TARGET))
-                    setOnClickListener { open() }
-                }
-            }
+        !Online.isIn -> "Others see this Nook as “${Club.name}”"
+        else -> "Signed in as ${Online.account.email} · " + when {
+            Online.isBusy -> "exchanging…"
+            !Online.isOn -> "exchanging online is off"
+            Online.problem.isNotEmpty() -> Online.problem
+            Online.met == 0L -> "nothing exchanged yet"
+            else -> "up to date ${momentText(host, Online.met).replace("today, ", "at ")}"
         }
     }
 
-    private fun newClub() = host.link("New club ›") { host.open(GroupNameScreen(host)) }
+    /** A line of the lists below. */
+    private class Line(val name: String, val detail: String, val action: String, val isMain: Boolean, val open: (() -> Unit)?, val dots: (() -> Unit)? = null) {
+        val words get() = name + detail + action
+    }
 
-    /** Invitations first. */
-    private fun together(column: LinearLayout) {
-        val all = circles
-        val pages = pageCount(all.size, MOST_CIRCLES)
-        circlePage = circlePage.coerceIn(0, pages - 1)
-        val turn = if (pages > 1) arrayOf<View>(host.link("Page ${circlePage + 1} of $pages ›") {
-            circlePage = (circlePage + 1) % pages
-            host.change(area) { fill() }
-        }) else emptyArray()
-        column.addView(host.scriptSection("Reading together", *turn), host.size(-1f, 36f).margins(host, top = 12f))
-        all.drop(circlePage * MOST_CIRCLES).take(MOST_CIRCLES).forEachIndexed { i, circle ->
-            val invited = circle.part(Club.id) == Part.INVITED
-            val open = { host.open(if (invited) InvitationScreen(host, circle.id) else CircleScreen(host, circle.id)) }
-            column.nook(i, circle.book.title, circleText(circle)) {
-                if (invited) addView(host.mainButton("Look") { open() }, host.size(92f, TARGET)) else {
-                    addView(host.link("Open ›") { open() }, host.size(-2f, TARGET))
-                    setOnClickListener { open() }
-                }
-            }
-        }
+    private fun clubLines(): List<Line> {
+        val invited = Online.me?.invites.orEmpty().filter { !Online.waitsFor("reply", "club", it.club) }
+        return Online.news.map { news -> Line(news.club.ifEmpty { "The online service" }, news.text, "Got it", false, { Online.forgetNews(news) }) } +
+            invited.map { Line(it.name, "${it.by.ifEmpty { "Somebody" }} invites you to this ${if (it.curator.isEmpty()) "Round Table" else "Curated"} club", "Look", true, { host.open(ClubInviteScreen(host, it)) }) } +
+            Online.clubs.map { club -> Line(club.name, clubText(club), "Open ›", false, { host.open(OnlineClubScreen(host, club.id)) }) }
+    }
+
+    private fun clubText(club: OnlineClub): String {
+        val new = club.current?.let { Online.fresh(club, it).values.sum() } ?: 0
+        val ideas = if (club.curator == Online.uid) club.decided.count { it.isOpen } else 0
+        return listOf(
+            if (club.curator == Online.uid) "You are the curator" else if (club.isCurated) "Curated club" else "Round Table club",
+            when {
+                Online.waitsForYou(club) -> "waits for your answer"
+                ideas > 0 -> if (ideas == 1) "1 suggestion to look at" else "$ideas suggestions to look at"
+                else -> club.current?.title.orEmpty()
+            },
+            if (new == 0) "" else if (new == 1) "1 new annotation" else "$new new annotations"
+        ).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    private fun circleLines() = (Together.invitations + Together.reading.sortedByDescending { it.made }).map { circle ->
+        val invited = circle.part(Club.id) == Part.INVITED
+        Line(circle.book.title, circleText(circle), if (invited) "Look" else "Open ›", invited, { host.open(if (invited) InvitationScreen(host, circle.id) else CircleScreen(host, circle.id)) })
     }
 
     private fun circleText(circle: Circle): String {
-        val club = Groups.find(circle.club)?.name
-        if (club != null && circle.part(Club.id) == Part.INVITED) return "$club reads this"
         if (circle.part(Club.id) == Part.INVITED) {
             val names = listOf("you") + circle.people.filter { it.id != Club.id && it.id != circle.from }.map { it.person }
             return "${circle.find(circle.from)?.person ?: "Somebody"} wants to read this with ${namesText(names, 4)}"
         }
         val new = Together.news(circle).values.sum()
         val all = namesText(circle.people.filter { it.id != Club.id }.map { it.person }, 4)
-        return (club ?: if (all.isEmpty()) "Everybody else has left" else "With $all") + if (new == 0) "" else if (new == 1) " · 1 new annotation" else " · $new new annotations"
+        return (if (all.isEmpty()) "Everybody else has left" else "With $all") + if (new == 0) "" else if (new == 1) " · 1 new annotation" else " · $new new annotations"
     }
 
-    private fun members(column: LinearLayout) {
-        val all = Club.members.all
-        val pages = pageCount(all.size, rows())
-        page = page.coerceIn(0, pages - 1)
-        val links = ArrayList<View>()
-        if (pages > 1) links.add(host.link("Page ${page + 1} of $pages ›") { show((page + 1) % pages) })
-        if (!isShort && !connects) links.add(newClub())
-        column.addView(host.scriptSection("Members", *links.toTypedArray()), host.size(-1f, 36f).margins(host, top = if (isShort) 10f else if (all.isEmpty()) 30f else 20f))
-        if (all.isEmpty()) column.addText("Nobody yet. You connect once, and the two Nooks remember each other.", Type.TEXT, 10f, GREY, 2)
-        all.drop(page * rows()).take(rows()).forEachIndexed { i, member ->
-            column.nook(i, member.name, detail(member)) {
-                if (reachable(member)) {
-                    addView(host.link("Books ›") { openBooks(member) }, host.size(-2f, TARGET).margins(host, right = 12f))
-                    setOnClickListener { openBooks(member) }
+    /** Those who ask, friends of your account, and Nooks you connected with. Somebody who is both has one line. */
+    private fun friendLines(): List<Line> {
+        val members = Club.members.all
+        val me = Online.me
+        val asking = me?.asking.orEmpty().filter { !Online.waitsFor("answer", "who", it.id) }.map { Line(it.name, "Asks to be your friend", "Look", true, { host.open(AddFriendScreen(host)) }) }
+        val far = me?.friends.orEmpty().filter { friend -> members.none { it.email == friend.email } }.map { friend -> Line(friend.name, friend.email, "", false, null, { host.open(FriendScreen(host, friend.id)) }) }
+        val asked = me?.asked.orEmpty().filter { !Online.waitsFor("unask", "email", it) }.map { email -> Line(email, "Asked, not answered yet", "Take it back", false, { Online.act("unask") { put("email", email) } }) }
+        return asking + members.map { member ->
+            val open = if (reachable(member)) ({ openBooks(member) }) else null
+            Line(member.person, detail(member), if (open == null) "" else "Books ›", false, open, { host.open(MemberScreen(host, member.id)) })
+        } + far + asked
+    }
+
+    private fun state() = listOf(clubLines(), circleLines(), friendLines()).joinToString("|") { all -> all.joinToString { it.words } } + "$clubPage$circlePage$friendPage${Online.isIn}${Online.account.exists}"
+
+    private fun fill() {
+        shown = state()
+        val column = host.column()
+        val clubs = clubLines()
+        val circles = circleLines()
+        val friends = friendLines()
+        var room = ROWS
+        // Each list gets some of the page, and what one doesn't need goes to the next.
+        val clubRows = if (clubs.isEmpty()) 1 else minOf(clubs.size, maxOf(MOST_CLUBS, room - minOf(MOST_CIRCLES, circles.size) - maxOf(1, friends.size)))
+        room -= clubRows
+        val circleRows = minOf(circles.size, maxOf(1, minOf(MOST_CIRCLES, room - minOf(2, maxOf(1, friends.size)))))
+        room -= circleRows
+        if (Online.exists) {
+            val links = if (Online.isIn) arrayOf<View>(host.link("Enter a code ›") { host.open(CodeScreen(host)) }, host.link("New club ›") { host.open(NewClubScreen(host)) }) else emptyArray()
+            clubPage = column.list("Clubs", 4f, clubs, clubRows, clubPage, links) { clubPage = it }
+            if (!Online.isIn) {
+                val waits = Online.account.exists
+                val line = host.row()
+                line.addView(host.text(if (waits) "Confirm your email address, to read in clubs." else "In a club you read one book after another, with friends anywhere. For that, sign in with your email address.", Type.TEXT, 3), weight())
+                line.addView(host.mainButton(if (waits) "Go on" else "Sign in") { host.open(if (waits) CheckMailScreen(host) else SignInScreen(host)) }, host.size(92f, TARGET).margins(host, left = 16f))
+                column.addView(line, host.size(-1f, ROW + 6f))
+            } else if (clubs.isEmpty()) column.addText("In a club you read one book after another with the same people. Begin one, or ask a friend for the code of theirs.", Type.TEXT, 8f, GREY, 2)
+        }
+        val shelf = if (Together.finished.isEmpty()) emptyArray() else arrayOf<View>(host.link("Finished ›") { host.open(FinishedTogetherScreen(host)) })
+        if (circles.isNotEmpty() || shelf.isNotEmpty()) circlePage = column.list("Reading together", 12f, circles, maxOf(1, circleRows), circlePage, shelf) { circlePage = it }
+        friendPage = column.list("Friends", 12f, friends, maxOf(1, room), friendPage, arrayOf(host.link("Add a friend ›") { host.open(AddFriendScreen(host)) })) { friendPage = it }
+        if (friends.isEmpty()) column.addText(if (Online.isIn) "Nobody yet. Ask somebody by their email address, or connect with a Nook on the same Wi-Fi." else "Nobody yet. You connect once, on the same Wi-Fi, and the two Nooks remember each other.", Type.TEXT, 10f, GREY, 2)
+        area.removeAllViews()
+        area.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
+
+    /** Returns which page of it shows. */
+    private fun LinearLayout.list(title: String, top: Float, all: List<Line>, rows: Int, page: Int, links: Array<View>, turn: (Int) -> Unit): Int {
+        val pages = pageCount(all.size, rows)
+        val at = page.coerceIn(0, pages - 1)
+        val turning = if (pages <= 1) emptyArray() else arrayOf<View>(host.link("Page ${at + 1} of $pages ›") {
+            turn((at + 1) % pages)
+            host.change(area) { fill() }
+        })
+        addView(host.scriptSection(title, *turning, *links), host.size(-1f, 36f).margins(host, top = top))
+        all.drop(at * rows).take(rows).forEachIndexed { i, one ->
+            if (i > 0) addView(host.rule())
+            person(one.name, one.detail, ROW) {
+                one.open?.let { open ->
+                    addView(if (one.isMain) host.mainButton(one.action, open) else host.link(one.action, open), host.size(if (one.isMain) 80f else -2f, TARGET).margins(host, left = 10f))
+                    // The whole line only leads somewhere; what changes something needs its own button.
+                    if (one.isMain || one.action.endsWith("›")) setOnClickListener { open() }
                 }
-                addView(host.dots { host.open(MemberScreen(host, member.id)) })
+                one.dots?.let { addView(host.dots(it).apply { (layoutParams as LinearLayout.LayoutParams).leftMargin = host.dp(8f) }) }
             }
         }
+        return at
     }
-
-    private fun LinearLayout.nook(index: Int, name: String, detail: String, end: LinearLayout.() -> Unit) {
-        if (index > 0) addView(host.rule())
-        val line = host.row()
-        val names = host.column()
-        names.addView(host.label(name, Type.ROW, bold = true))
-        names.addText(detail, Type.SMALL, 3f, GREY)
-        line.addView(names, weight())
-        line.end()
-        addView(line, host.size(-1f, ROW))
-    }
-
-    private fun knock(nook: Nook) = if (nook.isOpen) "Not connected before" else "To connect, open the Book club there too"
 
     private fun isHere(member: Member) = Club.nook(member.id)?.isOpen == true
 
@@ -248,7 +287,7 @@ class ClubScreen(host: MainActivity, private val connects: Boolean = false) : Cl
 
     private fun detail(member: Member) = when {
         isHere(member) -> listOf("Here now", booksText(member)).filter { it.isNotEmpty() }.joinToString(" · ")
-        reachable(member) -> "Through the mailbox · " + booksText(member)
+        reachable(member) -> booksText(member).replaceFirstChar { it.uppercase() }
         Club.nook(member.id) != null -> "Nearby. Open the Book club there too, to see the books"
         Mailbox.isOn && member.last == 0L -> "Not online yet since you connected"
         else -> "Not here. Last connected " + dayText(member.last).replace("Today", "today")
@@ -262,13 +301,11 @@ class ClubScreen(host: MainActivity, private val connects: Boolean = false) : Cl
         if (!owned.isFor(store.books)) owned = Owned(store.books)
         val new = shelf.new { owned.find(it) != null }.size
         return when {
-            new == 0 && books.isNotEmpty() -> "${count(books.size)}, you have them all"
-            new == books.size -> count(new)
-            else -> "${count(books.size)}, $new you don’t have"
+            new == 0 && books.isNotEmpty() -> "${booksText(books.size)}, you have them all"
+            new == books.size -> booksText(new)
+            else -> "${booksText(books.size)}, $new you don’t have"
         }
     }
-
-    private fun count(books: Int) = if (books == 1) "1 book" else "$books books"
 
     private fun openBooks(member: Member) {
         if (asking) return
@@ -284,54 +321,58 @@ class ClubScreen(host: MainActivity, private val connects: Boolean = false) : Cl
         }
     }
 
-    private fun connect(nook: Nook) {
-        if (asking) return
-        asking = true
-        problem = ""
-        Club.connect(nook) {
-            asking = false
-            problem = it
-            if (host.shows(this)) status.update(statusText())
-        }
-        status.update("Asking ${nook.name}…")
-    }
-
     override fun onBooks() = onClub()
 
     override fun onClub() {
-        Club.openDoor()
-        if (Club.encounter?.ready == true) {
-            asking = false
-            problem = ""
-            host.open(ConnectScreen(host))
-            return
-        }
+        if (meetIfReady() || !::area.isInitialized) return
         status.update(statusText())
-        // The first invitation changes the whole page.
-        if (wasShort != isShort) host.reopen(this) else if (state() != shown) host.change(area) { fill() }
-    }
-
-    private var wasShort = false
-
-    private fun show(to: Int) {
-        page = to
-        host.change(area) { fill() }
-    }
-
-    override fun turn(direction: Int) {
-        if (page + direction in 0 until pageCount(Club.members.all.size, rows())) show(page + direction)
-    }
-
-    override fun onLeave() {
-        Club.door = false
+        if (state() != shown) host.change(area) { fill() }
     }
 
     private companion object {
-        const val ROW = 64f
-        const val MOST_NEW = 2
+        const val ROW = 52f
+        const val MOST_CLUBS = 2
         const val MOST_CIRCLES = 2
-        /** New Nooks and members together. */
-        const val ROWS = 5
+        /** In all lists together. */
+        const val ROWS = 7
+    }
+}
+
+/** Other Nooks on the same Wi-Fi, which need no account. */
+class NearbyScreen(host: MainActivity) : NearbyPage(host) {
+    private lateinit var area: FrameLayout
+    private lateinit var status: TextView
+    private var shown = ""
+
+    override fun build(): View {
+        Club.openDoor()
+        val screen = host.page()
+        screen.addView(host.header("Nooks nearby", { host.back() }))
+        status = screen.addSubtitle("Others see this Nook as “${Club.name}”")
+        area = FrameLayout(host)
+        screen.addView(area, host.size(-1f, 200f))
+        screen.addText("Connect once, and the two Nooks remember each other. Then you can look at each other’s books and read together, without an account.", Type.TEXT, 0f, lines = 3)
+        screen.choice("Look for Nooks while the launcher is open", "Others can notice yours too. Stops while the Nook sleeps.", Club.looks, 26f) { Club.looks = it }
+        val more = host.row()
+        more.addView(host.link("Change its name ›") { host.open(ClubNameScreen(host)) })
+        more.addView(host.link("Connect via IP address ›") { host.open(ClubAddressScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))
+        if (Mailbox.exists) more.addView(host.link("Online mailbox ›") { host.open(MailboxScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))
+        screen.addView(more, host.size(-1f, TARGET).margins(host, top = 20f))
+        fill()
+        return screen
+    }
+
+    private fun fill() {
+        shown = nearbyState()
+        val column = host.column()
+        column.nearby(status, 12f)
+        area.removeAllViews()
+        area.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
+
+    override fun onClub() {
+        if (meetIfReady() || !::area.isInitialized) return
+        if (nearbyState() != shown) host.change(area) { fill() }
     }
 }
 
@@ -508,7 +549,7 @@ abstract class ClubFieldScreen(host: MainActivity, private val title: String, pr
 }
 
 class ClubNameScreen(host: MainActivity) :
-    ClubFieldScreen(host, "Your name", "What others see, such as “Kim’s Nook”.", "Name", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) {
+    ClubFieldScreen(host, "Name of this Nook", "What Nooks on the same Wi-Fi see, such as “Kim’s Nook”.", "Name", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS) {
     override val start get() = Club.name
     override val action = "Save"
 

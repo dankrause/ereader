@@ -9,11 +9,13 @@ import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.BookStore
 import dev.personal.nooklauncher.books.Theirs
 import dev.personal.nooklauncher.books.annotationsText
+import dev.personal.nooklauncher.books.toJson
 import dev.personal.nooklauncher.catalogs.Catalog
 import dev.personal.nooklauncher.catalogs.Entry
 import dev.personal.nooklauncher.catalogs.Offer
 import dev.personal.nooklauncher.catalogs.Owned
 import dev.personal.nooklauncher.catalogs.Problem
+import dev.personal.nooklauncher.online.Goal
 import dev.personal.nooklauncher.system.BadRequest
 import dev.personal.nooklauncher.system.hex
 import java.io.IOException
@@ -36,6 +38,8 @@ object Together {
     /** Two Nooks that both stay on a launcher page don't ask each other more often. */
     private const val PAUSE_MS = 10 * 60_000L
     private const val MOST_FRESH = 500
+    /** Of one person about one book. */
+    private const val MOST_REMARKS = 50
     /** What you left is remembered for this long, so that the others hear about it. */
     private const val LEFT_MS = 60 * 86_400_000L
 
@@ -57,13 +61,18 @@ object Together {
     }
 
     /** Whether others may want to reach this Nook because of a book you read together. */
-    val isNeeded get() = circles.all.any { it.part(me) != Part.LEFT } || Groups.all.any { it.part(me) != Part.LEFT }
+    val isNeeded get() = circles.all.any { it.part(me) != Part.LEFT }
 
     val invitations get() = circles.all.filter { it.part(me) == Part.INVITED }
 
-    val reading get() = circles.all.filter { it.part(me) == Part.JOINED }
+    private val joined get() = circles.all.filter { it.part(me) == Part.JOINED }
 
-    fun of(book: Book): Circle? = Owned(listOf(book)).let { one -> reading.filter { one.find(it.book.entry) != null }.maxByOrNull { it.made } }
+    val reading get() = joined.filter { it.ended == 0L }
+
+    /** Those you have finished together, the last one first. */
+    val finished get() = joined.filter { it.ended > 0 }.sortedByDescending { it.ended }
+
+    fun of(book: Book): Circle? = Owned(listOf(book)).let { one -> joined.filter { one.find(it.book.entry) != null }.maxByOrNull { if (it.ended == 0L) it.made else 0 } }
 
     /** Your copy, which may be another edition. */
     fun book(circle: Circle): Book? = Owned(store.books).find(circle.book.entry)
@@ -100,11 +109,11 @@ object Together {
     // ---------- what you decide ----------
 
     /** Begins to read a book with others, and invites them. */
-    fun begin(book: Book, guests: List<Guest>, shares: Boolean, open: Boolean, club: String = ""): String {
+    fun begin(book: Book, guests: List<Guest>, shares: Boolean, open: Boolean): String {
         val now = System.currentTimeMillis()
         val id = Secret.random(16).hex()
         if (shares) store.setKept(book, false)
-        circles.put(Circle(id, Secret.random(32).hex(), title(book), me, open, now, listOf(Reader(me, Club.name, now, Part.JOINED, shares, has = true)), club))
+        circles.put(Circle(id, Secret.random(32).hex(), title(book), me, open, now, listOf(Reader(me, Club.name, now, Part.JOINED, shares, has = true))))
         refresh(id)
         invite(id, guests)
         return id
@@ -133,7 +142,8 @@ object Together {
 
     /** Also for "No, thanks". What you have stays. */
     fun leave(id: String) {
-        mine(id) { Reader(it.id, it.name, it.stamp, Part.LEFT) }
+        // What you decided or said for all of you stays.
+        mine(id) { Reader(it.id, it.name, it.stamp, Part.LEFT, aim = it.aim, ending = it.ending, remarks = it.remarks, stars = it.stars) }
         meetAll()
     }
 
@@ -153,6 +163,20 @@ object Together {
     }
 
     fun setStop(id: String, end: Spotted) = mine(id) { it.copy(stop = Stop(System.currentTimeMillis(), end)) }
+
+    /** Without votes, whoever is quickest decides for all. */
+    fun aim(id: String, goal: Goal?) = say(id) { it.copy(aim = Aim(System.currentTimeMillis(), goal)) }
+
+    fun end(id: String, on: Boolean) = say(id) { it.copy(ending = Ending(System.currentTimeMillis(), on)) }
+
+    fun rate(id: String, stars: Int) = say(id) { it.copy(stars = stars) }
+
+    fun remark(id: String, text: String) = say(id) { it.copy(remarks = (it.remarks + Remark(System.currentTimeMillis(), text.take(500))).takeLast(MOST_REMARKS)) }
+
+    private fun say(id: String, change: (Reader) -> Reader) {
+        mine(id, change)
+        meetAll()
+    }
 
     fun pick(id: String, title: Title, on: Boolean) = mine(id) { it.copy(picks = it.picks.filter { p -> p.key != title.key } + if (on) listOf(title) else emptyList()) }
 
@@ -199,7 +223,6 @@ object Together {
             asked.clear()
             Mailbox.soon()
         }
-        Groups.meet(Club.nooks, now)
         for (nook in Club.nooks) if (nook.port > 0) meet(nook)
     }
 
@@ -209,8 +232,7 @@ object Together {
         for (circle in circles.all) {
             val other = circle.find(nook.id) ?: continue
             val part = circle.part(me)
-            // A club's own page tells who may join.
-            if (part == Part.INVITED || other.part == Part.INVITED && circle.club.isNotEmpty()) continue
+            if (part == Part.INVITED) continue
             val name = circle.id + nook.id
             if (time - (asked[name] ?: 0) < PAUSE_MS) continue
             asked[name] = time
@@ -252,7 +274,7 @@ object Together {
     fun invitation(circle: Circle) = circle.invitation(newsText(circle))
 
     /** Those a member hasn't answered. */
-    fun invitedMember(id: String) = circles.all.filter { it.club.isEmpty() && it.find(id)?.part == Part.INVITED && it.part(me) == Part.JOINED }
+    fun invitedMember(id: String) = circles.all.filter { it.find(id)?.part == Part.INVITED && it.part(me) == Part.JOINED }
 
     fun told(id: String, who: String) = change(id) { it.copy(told = it.told + who) }
 
@@ -266,7 +288,7 @@ object Together {
         val readers = circle.readers.filter { it.id == me || !isThere(it.id) }
         val sets = if (circle.part(me) != Part.JOINED) emptyList() else circle.toPass(known(circle), emptyMap()).filter { it.member == me || !isThere(it.member) }
         // Those who are no members can only be invited to another book here.
-        val invites = circles.all.filter { other -> other.id != id && other.club.isEmpty() && other.part(me) == Part.JOINED && other.readers.any { it.part == Part.INVITED && Club.members.find(it.id) == null && circle.find(it.id) != null } }
+        val invites = circles.all.filter { other -> other.id != id && other.part(me) == Part.JOINED && other.readers.any { it.part == Part.INVITED && Club.members.find(it.id) == null && circle.find(it.id) != null } }
         return JSONObject().put("from", me).put("readers", JSONArray(readers.map { it.toJson() })).put("sets", JSONArray(sets.map { it.toJson() }))
             .put("invites", JSONArray(invites.map { invitation(it) }))
     }
@@ -345,20 +367,6 @@ object Together {
         if (!Circle.isId(new.id) || new.part(me) != Part.INVITED) return
         val before = circles.find(new.id)
         if (before == null) circles.put(new) else circles.put(before.merge(new.readers, me).copy(from = who, news = new.news))
-        Club.changed()
-    }
-
-    /** What everybody in the club hears about a book some of it read: enough to join, and nothing that changes all the time. */
-    fun notice(circle: Circle) = circle.copy(readers = circle.readers.map { Reader(it.id, it.name, 0, it.part, it.shares, it.has) }).invitation(newsText(circle))
-
-    /** Your club reads a book. Everybody in it may join, also those who came later. */
-    fun offered(club: String, who: String, from: JSONObject) {
-        val new = Circle.of(from).copy(takes = true, from = who, told = emptySet(), heard = System.currentTimeMillis(), fresh = emptySet())
-        if (!Circle.isId(new.id) || new.club != club) return
-        if (circles.find(new.id) != null) return change(new.id) { it.merge(new.readers, me) }
-        val mine = new.find(me)
-        if (mine != null && mine.part != Part.INVITED) return
-        circles.put(new.with(Reader(me, Club.name, 1, Part.INVITED)))
         Club.changed()
     }
 

@@ -14,7 +14,9 @@ data class Member(
     /** Where it was then; it may have moved. */
     val address: String = "", val port: Int = 0,
     /** The number of an earlier Nook of theirs, when they may have back what they wrote on it. */
-    val gives: String = ""
+    val gives: String = "",
+    /** Their address at the online service, if they have an account and told you when you connected. */
+    val email: String = ""
 ) {
     val person get() = personOf(name)
 }
@@ -50,6 +52,7 @@ class Members(context: Context) {
             for (m in list) put(
                 JSONObject().put("id", m.id).put("name", m.name).put("key", m.key).put("books", m.books).put("annotations", m.notes)
                     .put("since", m.since).put("last", m.last).put("address", m.address).put("port", m.port).apply { if (m.gives.isNotEmpty()) put("gives", m.gives) }
+                    .put("email", m.email)
             )
         }.toString()
 
@@ -59,7 +62,7 @@ class Members(context: Context) {
                     it.getString("id"), it.getString("name"), it.getString("key"), it.getBoolean("books"),
                     // Before 0.50 there was a choice for notes and one for highlights. Nobody gets more than they were given then.
                     if (it.has("annotations")) it.getBoolean("annotations") else it.optBoolean("notes") && it.optBoolean("highlights"),
-                    it.optLong("since"), it.optLong("last"), it.optString("address"), it.optInt("port"), it.optString("gives")
+                    it.optLong("since"), it.optLong("last"), it.optString("address"), it.optInt("port"), it.optString("gives"), it.optString("email")
                 )
             }
         }

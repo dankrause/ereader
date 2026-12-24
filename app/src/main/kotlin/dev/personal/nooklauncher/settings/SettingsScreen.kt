@@ -247,7 +247,7 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
 
     private fun lockText(): String {
         if (LockScreen.showsCover(host)) {
-            val book = store.books.current()
+            val book = store.current()
             return if (book != null) "The cover of the book you’re reading: ${book.title}"
             else "The cover of the book you’re reading. No book is started, so the pictures show for now."
         }

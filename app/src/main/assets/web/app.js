@@ -483,8 +483,8 @@ function clubSection() {
   const box = h('section.friends');
   const fill = () => box.replaceChildren(...(!club ? [h('p.dim', null, 'Looking…')] : club.mailbox ? friends() : off()));
   const failed = (e) => { if (e instanceof Gone) setMode('lost'); else toast(e.message); };
-  const title = () => h('b', null, 'Book club, far away');
-  const off = () => [title(), h('p.dim', null, 'The online mailbox is off. You can turn it on on the Nook: Book club, “Online mailbox”.')];
+  const title = () => h('b', null, 'Connect with a Nook far away');
+  const off = () => [title(), h('p.dim', null, 'The online mailbox is off. You can turn it on on the Nook: Book club, “Nooks nearby”, “Online mailbox”.')];
   const friends = () => {
     const text = h('textarea', { readOnly: true, hidden: true, 'aria-label': 'Your invitation' });
     const copy = button('Copy', async () => {
@@ -493,22 +493,18 @@ function clubSection() {
       if (document.execCommand('copy')) toast('Copied'); else toast('Copy the marked text yourself');
     }, '.tonal');
     copy.hidden = true;
-    const into = h('select', { 'aria-label': 'What the invitation is for' }, h('option', { value: '' }, 'Only connect the two of you'),
-      ...club.clubs.map((c) => h('option', { value: c.id }, `Join “${c.name}”`)));
-    into.onchange = () => { text.hidden = copy.hidden = true; };
     const area = h('textarea', { 'aria-label': 'The invitation you got', placeholder: 'Paste an invitation you got: NOOK-…-END' });
     return [title(),
       h('p.dim', null, 'Write an invitation and send it to one person by mail or chat. Send it only to them: whoever has the text can use it, once, for two weeks.'),
-      ...(club.clubs.length ? [h('div.field', null, into)] : []),
       h('div.wrap', null, button('Write an invitation', async () => {
-        try { text.value = (await ask('invite', { club: into.value })).text; text.hidden = copy.hidden = false; text.select(); } catch (e) { failed(e); }
+        try { text.value = (await ask('invite', {})).text; text.hidden = copy.hidden = false; text.select(); } catch (e) { failed(e); }
       }, '.tonal'), copy), text, area,
       h('div.wrap', null, button('Take the invitation', async () => {
         try { club = await ask('accept', { text: area.value }); toast(club.words); fill(); } catch (e) { failed(e); }
       }, '.tonal'))];
   };
   fill();
-  // Asked each time: clubs come and go on the Nook.
+  // Asked each time, as the mailbox can be turned off on the Nook.
   ask('club').then((c) => { club = c; fill(); }, failed);
   return box;
 }

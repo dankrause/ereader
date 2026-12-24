@@ -52,7 +52,7 @@ class PostTest {
     }
 
     @Test fun letterSurvivesMail() {
-        val letter = Letter("ab".repeat(32), "0123456789abcdef", "Kim’s Nook", "{\"name\":\"Thursday\"}")
+        val letter = Letter("ab".repeat(32), "0123456789abcdef", "Kim’s Nook")
         assertEquals(letter, Letter.of("Hi!\n> " + letter.toString().chunked(70).joinToString("\r\n") + "\nBye"))
         assertNull(Letter.of(letter.toString().dropLast(9)))
         assertNull(Letter.of("NOOK-00-END"))
