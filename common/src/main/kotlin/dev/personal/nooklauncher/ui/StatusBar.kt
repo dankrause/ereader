@@ -70,9 +70,9 @@ class StatusBar(context: Context, onLibrary: (() -> Unit)?, onTap: () -> Unit) :
         addView(time, context.size(76f, -1f))
         if (onLibrary != null) addView(context.button("Library", onLibrary), context.size(-2f, 28f).margins(context, 8f))
         addView(View(context), weight())
-        addView(wifi, context.size(36f, -1f))
-        addView(charging, context.size(14f, -1f).margins(context, left = 5f))
-        addView(battery, context.size(33f, -1f).margins(context, left = 3f))
+        addView(wifi, context.size(18.5f, -1f))
+        addView(charging, context.size(10f, -1f).margins(context, left = 3f))
+        addView(battery, context.size(32.5f, -1f).margins(context, left = 3f))
         setOnClickListener { onTap() }
     }
 
@@ -115,6 +115,11 @@ class StatusBar(context: Context, onLibrary: (() -> Unit)?, onTap: () -> Unit) :
     }
 }
 
+/** The height of both icons, which are built from the same blocks. */
+private const val ICON = 14f
+private const val BLOCK = 3.5f
+private const val STEP = 5f
+
 /** An outlined battery with five blocks, black up to the level and grey above it. */
 @SuppressLint("ViewConstructor")
 private class BatteryBlocks(context: Context) : View(context) {
@@ -129,58 +134,54 @@ private class BatteryBlocks(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         fun d(v: Float) = context.dp(1f) * v
-        val top = height / 2 - d(7.5f)
+        val top = height / 2 - d(ICON / 2)
         canvas.drawColor(WHITE)
         paint.color = BLACK
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = d(1.5f)
-        canvas.drawRoundRect(RectF(d(0.75f), top + d(0.75f), d(28.75f), top + d(14.25f)), d(2.5f), d(2.5f), paint)
+        canvas.drawRoundRect(RectF(d(0.75f), top + d(0.75f), d(28.75f), top + d(ICON - 0.75f)), d(2f), d(2f), paint)
         paint.style = Paint.Style.FILL
-        canvas.drawRect(d(30f), top + d(4.5f), d(32.5f), top + d(10.5f), paint)
+        canvas.drawRect(d(30.5f), top + d(4.5f), d(32.5f), top + d(9.5f), paint)
         for (i in 0 until 5) {
             paint.color = if (i < blocks) BLACK else DIM
-            canvas.drawRect(d(3f + 5 * i), top + d(3f), d(6.5f + 5 * i), top + d(12f), paint)
+            canvas.drawRect(d(3f + STEP * i), top + d(3f), d(3f + BLOCK + STEP * i), top + d(ICON - 3f), paint)
         }
     }
 }
 
-/** Four bars, filled up to the signal strength; a slash when Wi-Fi is off. Always the same outlines. */
+/** Four bars, black up to the signal strength and grey above it. Without a connection all are grey, with a small x in the free corner. */
 @SuppressLint("ViewConstructor")
 private class WifiBars(context: Context) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private var level = OFF
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
+    private var level = 0
 
     @Suppress("DEPRECATION")
     fun refresh() {
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val info = if (wm.isWifiEnabled) wm.connectionInfo else null
-        val now = when {
-            info == null -> OFF
-            info.networkId == -1 -> 0
-            else -> 1 + WifiManager.calculateSignalLevel(info.rssi, 4)
-        }
+        val now = if (info == null || info.networkId == -1) 0 else 1 + WifiManager.calculateSignalLevel(info.rssi, BARS.size)
         if (now == level) return
         level = now
-        EInk.invalidate(this, EInk.DU)
+        // Not in the fast mode, which has no grey.
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
+        fun d(v: Float) = context.dp(1f) * v
+        val top = height / 2 - d(ICON / 2)
         canvas.drawColor(WHITE)
-        paint.color = BLACK
-        paint.strokeWidth = context.dp(1f).toFloat()
-        val bar = context.dp(4f).toFloat()
-        val gap = context.dp(2f).toFloat()
-        val left = (width - 4 * bar - 3 * gap) / 2
-        val bottom = height / 2f + context.dp(8f)
-        for (i in 0 until 4) {
-            val x = left + i * (bar + gap)
-            paint.style = if (i < level) Paint.Style.FILL_AND_STROKE else Paint.Style.STROKE
-            canvas.drawRect(x, bottom - context.dp(4f + 4 * i), x + bar, bottom, paint)
+        BARS.forEachIndexed { i, tall ->
+            paint.color = if (i < level) BLACK else DIM
+            canvas.drawRect(d(STEP * i), top + d(ICON - tall), d(STEP * i + BLOCK), top + d(ICON), paint)
         }
-        if (level == OFF) canvas.drawLine(left, bottom - context.dp(16f), left + 4 * bar + 3 * gap, bottom, paint)
+        if (level > 0) return
+        paint.color = BLACK
+        paint.strokeWidth = d(1.9f)
+        canvas.drawLine(d(1f), top + d(1f), d(5f), top + d(5f), paint)
+        canvas.drawLine(d(5f), top + d(1f), d(1f), top + d(5f), paint)
     }
 
     private companion object {
-        const val OFF = -1
+        val BARS = listOf(4f, 7f, 10.5f, ICON)
     }
 }
