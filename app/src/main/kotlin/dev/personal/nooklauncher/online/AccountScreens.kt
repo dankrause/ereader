@@ -194,7 +194,7 @@ class AccountScreen(host: MainActivity) : LivePage(host) {
         val blocked = Online.me?.blocked.orEmpty()
         person("Blocked people", if (blocked.isEmpty()) "Nobody" else namesText(blocked.map { it.name }, 4), ROW) { if (blocked.isNotEmpty()) end(host.link("Open ›") { host.open(BlockedScreen(host)) }) }
         addView(host.rule())
-        choice("Exchange online", "When Wi-Fi is on and the launcher is on screen", Online.isOn, 20f) { Online.isOn = it }
+        choice("Exchange online", "When Wi-Fi is on, also while you read", Online.isOn, 20f) { Online.isOn = it }
         choice("Club books on the home page", "In front of “Up next”", prefs.clubsHome, 18f) { prefs.clubsHome = it }
         grey("What your clubs have stays there when you sign out: your annotations, votes and progress.", 28f)
         bottom(host.confirmButton("Sign out on this Nook", "Tap again to sign out") {

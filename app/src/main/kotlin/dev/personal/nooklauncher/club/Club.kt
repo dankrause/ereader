@@ -72,6 +72,9 @@ object Club {
     /** Somebody who began to connect and never came back must not block others. */
     private const val MEET_MS = 60_000L
     private const val MOST_SEEN = 100
+    private const val MINUTE_MS = 60_000L
+    /** The new page comes first. */
+    private const val AFTER_TURN_MS = 700L
     private val PORTS = 48621..48629
 
     private val main = Handler(Looper.getMainLooper())
@@ -166,13 +169,24 @@ object Club {
     @Volatile var isOpen = false
         private set
 
-    /** While you read a book with others, they can also bring and get what belongs to it on other pages of the launcher. */
+    /** While you read a book with others, they can also bring and get what belongs to it on other pages of the launcher, and in a book. */
     private fun serveOrNot() = if (pageOpen || active.isNotEmpty() || inFront && looks && Together.isNeeded) serve() else stopServing()
 
     private fun listen() = nearby.listen(pageOpen || inFront && looks)
 
-    /** Once a minute while the launcher is on screen, from the clock in its status bar. */
+    private var lastMinute = 0L
+
+    /** After a page was turned in a book, where the clock of the status bar stands still. No timer: without turning nothing happens. */
+    fun pageTurned() {
+        if (SystemClock.elapsedRealtime() - lastMinute >= MINUTE_MS) main.postDelayed(whileReading, AFTER_TURN_MS)
+    }
+
+    private val whileReading = Runnable { if (inFront) minute() }
+
+    /** Once a minute while the launcher is on screen, from the clock in its status bar or [pageTurned]. */
     fun minute() {
+        lastMinute = SystemClock.elapsedRealtime()
+        main.removeCallbacks(whileReading)
         nearby.look(now = pageOpen, closely = pageOpen)
         Together.meetAll(now = false)
         Mailbox.minute()

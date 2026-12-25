@@ -82,7 +82,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 **Nothing of ours may run while the screen is off.** With the light and Wi-Fi off, our apps use no extra power.
 
 - Listen for broadcasts and settings only while visible. No alarms, and no timers that repeat.
-- What has to happen now and then while the launcher is on screen uses the status bar’s minute (`StatusBar.onMinute`). `Nearby` sends one message every 5 minutes, `Together` asks those it knows at most every 10, and `Mailbox` looks at most every 30, or a minute after you did something others wait for. The look for updates happens at most once a day.
+- What has to happen now and then while the launcher is on screen uses the status bar’s minute (`StatusBar.onMinute`). That stands still in a book, where the turning of pages stands in for it (`Club.pageTurned`). `Nearby` sends one message every 5 minutes, `Together` asks those it knows at most every 10, and `Mailbox` looks at most every 30, or a minute after you did something others wait for. The look for updates happens at most once a day.
 - Only `system/Awake.kt` may hold a lock, and it always sets an end. A `postDelayed` stands still while the Nook sleeps, so a lock that doesn’t keep it awake is also released when the launcher leaves the screen.
 - Four things may keep the Nook awake, and only after you start them: downloads (until 15 minutes after the last progress), web access (15 minutes without use), a connected Book club member (the same) and installing an update (until 5 minutes after the last progress, and 9 for installing).
 - To measure, unplug the Nook for a night, then read `adb shell dumpsys batterystats`. It never sleeps fully on USB.

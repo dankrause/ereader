@@ -84,9 +84,9 @@ Books look much as in the Nook’s own reader: the book’s sizes, indents, marg
 
 Nooks with this launcher find each other on the same Wi-Fi, and their owners share books and annotations.
 
-- **Finding:** while the launcher is on screen it sends a short “I’m here” when it appears and every 5 minutes (UDP port 48620), without a name. “Connect via IP address” does the same where the network gets in the way.
+- **Finding:** while the launcher is on screen it sends a short “I’m here” when it appears and every 5 minutes (UDP port 48620), without a name. While you read, that happens as you turn pages, so nothing is sent while a page just stays open. “Connect via IP address” does the same where the network gets in the way.
 - **Connecting:** both compare a four-digit number and agree, once. Equal numbers mean that nobody sits in between. Everything after that is encrypted.
-- **Reaching a Nook** (TCP port 48621, or one of the next eight) works while its Book club page is open, and until 15 minutes after a member last used it. For books read together it also works on the launcher’s other pages, but that never keeps the Nook awake.
+- **Reaching a Nook** (TCP port 48621, or one of the next eight) works while its Book club page is open, and until 15 minutes after a member last used it. For books read together it also works on the launcher’s other pages and while you read, but that never keeps the Nook awake.
 - **What a member may see** is chosen for each: books (on at first) and your annotations (off at first). Books with the tag “private” are always left out.
 - Members take copies. Nobody can put anything on your Nook.
 - **Annotations** are highlights, the notes on them and the note about a book. You choose “Take” or “Get”; nothing arrives by itself. “Only for me” is never sent.
@@ -116,7 +116,7 @@ The service is `service/`: one function that checks every change and keeps accou
 
 - **What it can read:** names, email addresses, club names, titles, votes while a vote is open, comments, progress and shared annotations. Whoever runs the service could read them too. Notes marked “Only for me” never leave the Nook.
 - **What a Nook sends** is only what changed since the last exchange, and it gets only the parts of a club that are new.
-- **How often:** at most every 30 minutes with the launcher on screen, every 5 while something is due, and right after you do something.
+- **How often:** at most every 30 minutes with the launcher on screen, also while you read, every 5 while something is due, and right after you do something.
 - **The server’s copy of a book** is removed 30 days after the club finished it. The copies on the Nooks stay until somebody removes them. When you leave a club or are banned, a book you have opened moves into your library, and copies you never opened are deleted.
 
 * **New accounts** need a code from a member. Each member can have 5 unused codes, and a code works once, for 14 days. An account made at Firebase directly gets nothing.
@@ -142,7 +142,7 @@ For friends who are never online at the same time, annotations, invitations and 
 
 | Limit | Value |
 | --- | --- |
-| How often a Nook looks | At most every 30 minutes with the launcher on screen; 1 minute after something others wait for |
+| How often a Nook looks | At most every 30 minutes with the launcher on screen, also while you read; 1 minute after something others wait for |
 | Books are cleared after | 30 days |
 | Pages are cleared after | 365 days without news; the Nook renews its own after 300 |
 | Largest book | 31 MB. A function can’t take more; club books go another way and may have 100 MB |
@@ -228,7 +228,7 @@ Ideas with no code, and what still has to be tried. What gets built moves up int
 
 - [ ] The online clubs on a real Nook. So far emulated Nooks, and a test program with the real service.
 - [ ] Sharing nearby and reading together between two real Nooks. So far one Nook and an emulator.
-- [ ] Battery use over days of reading, and with Book club members connected. The night before 1.0 measured only a sleeping Nook.
+- [ ] Battery use over days of reading, and with Book club members connected. Since 2.1 the Book club also goes on while you read. The night before 1.0 measured only a sleeping Nook.
 - [ ] A catalog with a login, and a real Calibre server.
 - [ ] `tools/remove-bar.sh`, the way back to the stock status bar.
 - [ ] The web page in browsers other than Chrome.

@@ -23,7 +23,7 @@ class Nook(val id: String, val name: String, val address: String, val port: Int,
 
 /**
  * Finds other Nooks by short messages to everyone on the network. It has no timer: the clock of the status bar calls
- * [look] once a minute while the launcher is on screen, and every fifth time one message goes out. In between, a thread
+ * [look] once a minute while the launcher is on screen, in a book the turning of pages does, and every fifth time one message goes out. In between, a thread
  * waits for messages of others, which takes no work until one arrives. Belongs to the main thread.
  */
 class Nearby(

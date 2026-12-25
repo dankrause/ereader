@@ -352,7 +352,7 @@ class NearbyScreen(host: MainActivity) : NearbyPage(host) {
         area = FrameLayout(host)
         screen.addView(area, host.size(-1f, 200f))
         screen.addText("Connect once, and the two Nooks remember each other. Then you can look at each other’s books and read together, without an account.", Type.TEXT, 0f, lines = 3)
-        screen.choice("Look for Nooks while the launcher is open", "Others can notice yours too. Stops while the Nook sleeps.", Club.looks, 26f) { Club.looks = it }
+        screen.choice("Look for Nooks nearby", "Others can notice yours too. Also works while you read, but not while the Nook sleeps.", Club.looks, 26f) { Club.looks = it }
         val more = host.row()
         more.addView(host.link("Change its name ›") { host.open(ClubNameScreen(host)) })
         more.addView(host.link("Connect via IP address ›") { host.open(ClubAddressScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))

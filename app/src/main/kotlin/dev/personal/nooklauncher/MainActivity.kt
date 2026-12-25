@@ -181,11 +181,14 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
-    /** The status bar and the book club have nothing to do while a book fills the screen, so they don't wake the Nook either. */
+    /**
+     * The status bar has nothing to do while a book fills the screen, so its clock doesn't wake the Nook either. The book
+     * club goes on, and [ReaderScreen] tells it now and then that you still read.
+     */
     private fun listen() {
         val on = started && status.visibility == View.VISIBLE
         status.listen(on)
-        Club.inFront = on
+        Club.inFront = started
         if (on) Updates.minute()
     }
 

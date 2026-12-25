@@ -246,6 +246,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
             if (sheet !== now) return@turn
             if (from != null && ++turnsSince > TURNS_BACK) from = null
             arrived(it)
+            Club.pageTurned()
             if (++turnsUnsaved >= TURNS_KEPT) {
                 turnsUnsaved = 0
                 book?.let { b -> store.keepPlace(b, place(sheet!!)) }
