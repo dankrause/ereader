@@ -61,7 +61,11 @@ class Entry(
     val by get() = authors.joinToString(", ")
 }
 
-class Feed(val url: String, val title: String, val entries: List<Entry>, val next: String?, val search: Search?) {
+class Feed(
+    val url: String, val title: String, val entries: List<Entry>, val next: String?, val search: Search?,
+    /** What it says about itself, on one line. Few do. */
+    val about: String = ""
+) {
     /** Some catalogs give each book a page of its own, with an entry for each edition. */
     fun singleBook(): Entry? {
         val first = entries.firstOrNull() ?: return null
@@ -82,6 +86,8 @@ class Search(val template: String?, val description: String?)
 object Opds {
     private const val MAX_PAGE = 12_000_000L
     private const val EPUB = "application/epub+zip"
+    /** More letters than one line can show. */
+    private const val MOST_ABOUT = 200
 
     /** [discover]: the address was typed by hand, so when it is a web page, look for the catalog behind it. */
     fun open(context: Context, url: String, catalog: Catalog, discover: Boolean = false): Feed {
@@ -239,6 +245,7 @@ object Opds {
         if (p.tag() == "entry") return entry(p, url).let { Feed(url, it.title, listOf(it), null, null) }
         if (p.tag() != "feed") return null
         var title = ""
+        var about = ""
         var next: String? = null
         var template: String? = null
         var description: String? = null
@@ -248,6 +255,7 @@ object Opds {
             when (p.tag()) {
                 "title" -> title = p.words()
                 "entry" -> entries.add(entry(p, url))
+                "subtitle" -> about = line(text(p))
                 // The feed's own author.
                 "author" -> p.inside()
                 "link" -> when (p.attribute("rel")) {
@@ -262,7 +270,7 @@ object Opds {
             }
         }
         val search = if (template != null || description != null) Search(template, description) else null
-        return Feed(url, title, entries, next.takeIf { it != url }, search)
+        return Feed(url, title, entries, next.takeIf { it != url }, search, about)
     }
 
     private fun entry(p: XmlPullParser, base: String): Entry {
@@ -436,8 +444,12 @@ object Opds {
         val search = own.firstOrNull { it.rel == "search" && "{" in it.url }?.let {
             Search(if ("://" in it.url) it.url else origin(url) + "/" + it.url.trimStart('/'), null)
         }
-        return Feed(url, info?.text("title").orEmpty(), entries, own.firstOrNull { it.rel == "next" }?.url.takeIf { it != url }, search)
+        return Feed(url, info?.text("title").orEmpty(), entries, own.firstOrNull { it.rel == "next" }?.url.takeIf { it != url }, search, about(info))
     }
+
+    private fun about(info: JSONObject?) = info?.let { line(Epub.plainText(it.text("description").ifBlank { it.text("subtitle") })) }.orEmpty()
+
+    private fun line(text: String) = text.replace(Regex("\\s+"), " ").trim().take(MOST_ABOUT)
 
     private fun navigation(o: JSONObject, base: String): Entry? {
         val page = resolve(base, o.text("href")) ?: return null

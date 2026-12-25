@@ -43,6 +43,19 @@ class CatalogTest {
         assertNull(Feed("page", "", feed.entries + entry("Persuasion", "Jane Austen", epub("3")), null, null).singleBook())
     }
 
+    @Test fun catalogsWithoutADescriptionShowTheirSite() {
+        assertEquals("manybooks.net", Catalogs.site("https://www.manybooks.net/opds"))
+        assertEquals("192.168.1.5:8080", Catalogs.site("http://192.168.1.5:8080/opds"))
+        assertEquals("nas", Catalogs.site("http://me@nas"))
+    }
+
+    @Test fun aCatalogMaySayWhatItIs() {
+        fun about(info: String) = Opds.parse("https://a.org/", """{"metadata": {"title": "A" $info}, "navigation": []}""")!!.about
+        assertEquals("Free books since 1971.", about(""", "description": "Free  books\n since 1971." """))
+        assertEquals("Old books", about(""", "subtitle": "Old books" """))
+        assertEquals("", about(""))
+    }
+
     @Test fun linksInACatalog() {
         assertEquals("https://a.org/x/b.epub", Opds.resolve("https://a.org/x/feed.xml", "b.epub"))
         assertEquals("https://c.org/", Opds.resolve("https://a.org/x", "https://c.org"))

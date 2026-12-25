@@ -140,7 +140,8 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
     }
 
     private fun draw() {
-        val all = Catalogs(host).all()
+        val catalogs = Catalogs(host)
+        val all = catalogs.all()
         val pages = pageCount(all.size, ROWS)
         page = page.coerceIn(0, pages - 1)
         val column = host.column()
@@ -149,7 +150,7 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
             val line = host.row()
             val names = host.column()
             names.addView(host.label(catalog.name, Type.ROW, bold = true))
-            names.addText(catalog.url.substringAfter("://").trimEnd('/'), Type.SMALL, 4f, GREY)
+            names.addText(catalogs.about(catalog), Type.SMALL, 4f, GREY)
             line.addView(names, weight())
             line.addView(host.dots { host.open(CatalogEditScreen(host, catalog)) })
             line.setOnClickListener { enter(catalog) }
@@ -162,7 +163,10 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
     }
 
     private fun enter(catalog: Catalog) =
-        load("Opening ${catalog.name}…", { Opds.open(host, catalog.url, catalog, discover = true) }) { show(catalog, it, catalog.name) }
+        load("Opening ${catalog.name}…", { Opds.open(host, catalog.url, catalog, discover = true) }) {
+            Catalogs(host).remember(catalog, it.about)
+            show(catalog, it, catalog.name)
+        }
 
     override fun turn(direction: Int) {
         if (page + direction !in 0 until pageCount(Catalogs(host).all().size, ROWS)) return

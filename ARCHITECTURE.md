@@ -57,6 +57,7 @@ The toolbar has, from left to right, Library, Catalogs, the current book, Book c
 - “Owned” is worked out from the library each time (identifier, then title and first author), so there is no list that can go stale.
 - When there are several EPUBs, the launcher picks the one that suits this Nook. “Get all” takes every book in view that you don’t have.
 - Downloads run one at a time into `NOOK/My Files` and never overwrite. A broken one is tried 4 times and goes on where it stopped; without Wi-Fi it waits up to a minute.
+- Below its name, a catalog shows what it says about itself, once you have opened it. Most say nothing, and then their site shows.
 - Catalog passwords are kept unencrypted in the launcher’s private settings, and go only to the catalog’s own server.
 
 ## The reader

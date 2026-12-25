@@ -42,7 +42,25 @@ class Catalogs(context: Context) {
         prefs.catalogs = out.toString()
     }
 
+    /** The line below its name: what it says about itself, once it was opened, or else its site. */
+    fun about(catalog: Catalog) = abouts().optString(catalog.url).ifEmpty { site(catalog.url) }
+
+    /** Keeps what the first page of a catalog says about it. */
+    fun remember(catalog: Catalog, about: String) {
+        val old = abouts()
+        if (old.optString(catalog.url) == about) return
+        val new = JSONObject()
+        for (c in all()) old.optString(c.url).let { if (it.isNotEmpty()) new.put(c.url, it) }
+        if (about.isEmpty()) new.remove(catalog.url) else new.put(catalog.url, about)
+        prefs.catalogsAbout = new.toString()
+    }
+
+    private fun abouts() = prefs.catalogsAbout?.let { JSONObject(it) } ?: JSONObject()
+
     companion object {
+        /** "manybooks.net" for "https://www.manybooks.net/opds". */
+        fun site(url: String) = url.substringAfter("://").substringBefore('/').substringAfterLast('@').removePrefix("www.")
+
         /** Fills in what people leave out. Servers at home rarely have a certificate, sites on the internet always do. */
         fun address(typed: String): String {
             val text = typed.trim()

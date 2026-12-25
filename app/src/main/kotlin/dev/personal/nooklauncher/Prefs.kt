@@ -26,6 +26,11 @@ class Prefs(context: Context) {
         get() = store.getString("catalogs", null)
         set(v) = store.edit().putString("catalogs", v).apply()
 
+    /** What catalogs say about themselves, as JSON by address. Apart from the list, which stays as built in until you change it. */
+    var catalogsAbout: String?
+        get() = store.getString("catalogsAbout", null)
+        set(v) = store.edit().putString("catalogsAbout", v).apply()
+
     /** The book club: the random number that stands for this Nook, and the name others see. */
     var clubId: String?
         get() = store.getString("clubId", null)
