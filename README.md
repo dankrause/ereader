@@ -118,3 +118,9 @@ mailbox.pass=<the pass>
 - The pass is in every APK you build with it, so give that one only to friends. It keeps strangers from filling the mailbox.
 - Builds from GitHub don't have it. The launcher remembers it from the last build that did. Clubs work without it.
 - The preference `mailHome` points the launcher to another mailbox, for tests.
+
+## License
+
+The code is under the [MIT License](LICENSE). What ships inside the apps keeps its own license: the fonts, dictionary and
+hyphenation patterns (`app/src/main/assets/reader/Licences.txt`), Meow Script (`app/src/main/assets/MeowScript-OFL.txt`),
+and OkHttp and Conscrypt (Apache License 2.0).
