@@ -11,8 +11,8 @@ android {
         // NOOK GlowLight Plus (BNRV510): Android 4.4.2, firmware frozen. Do not raise either of these.
         minSdk = 19
         targetSdk = 19
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 8
+        versionName = "1.0"
     }
 
     buildTypes {
