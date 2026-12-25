@@ -37,7 +37,7 @@ After reinstalling, the Nook may ask for the home app again: choose Nook Launche
 ## Tests
 
 ```bash
-./gradlew :app:testDebugUnitTest lintDebug assembleRelease
+sh scripts/check
 ```
 
 The reader's test goes through every EPUB in `backup/`, or in the folder that `BOOKS=/path` before the command names.

@@ -1,0 +1,27 @@
+#!/bin/sh
+# Everything that can be checked without a Nook or a live service. CI runs the same steps.
+set -eu
+cd "$(dirname "$0")/.."
+skipped=
+
+echo "== apps: unit tests, lint, build"
+./gradlew :app:testDebugUnitTest lintDebug assembleRelease
+
+if command -v npm >/dev/null && [ -d service/functions/node_modules ]; then
+    echo "== service: rules"
+    npm test --prefix service/functions
+    if command -v firebase >/dev/null && command -v java >/dev/null; then
+        echo "== service: emulators"
+        sh service/test/run.sh
+    else
+        skipped="service emulator tests (needs firebase-tools and Java)"
+    fi
+else
+    skipped="service tests (run: npm ci --prefix service/functions)"
+fi
+
+if [ -n "$skipped" ]; then
+    echo "== checks passed, SKIPPED: $skipped"
+else
+    echo "== all checks passed"
+fi
