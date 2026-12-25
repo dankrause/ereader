@@ -13,7 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-/** Small builders for plain Views, and the few sizes and greys the whole launcher uses. See “Visual design” in the design doc. */
+/** Small builders for plain Views, and the few sizes and greys the whole launcher uses. See DESIGN.md. */
 
 const val BLACK = Color.BLACK
 const val WHITE = Color.WHITE

@@ -2,7 +2,13 @@
 
 A launcher, library and ebook reader for the NOOK GlowLight Plus (BNRV510, Android 4.4.2). Kotlin and plain Android Views. The only libraries are OkHttp and Conscrypt, for the catalogs.
 
-How it looks, how the code is organized, how the features work and what isn't built yet is in the [design doc](https://claude.ai/artifact/VPxHUv1Lqme3QHarchS6KH).
+| Document | Holds |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | What it does, how, and what isn't built yet |
+| [DESIGN.md](DESIGN.md) | How it looks and speaks |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How the code is organized, checks, commits |
+| [NOOK.md](NOOK.md) | What we measured on the device |
+| [CLUBS.md](CLUBS.md) | The rules of online clubs |
 
 | Folder | Contents |
 | --- | --- |

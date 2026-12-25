@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Checks the rules of the design doc (its link is in CLAUDE.md) that can be read off the sources.
+ * Checks the rules of DESIGN.md and CONTRIBUTING.md that can be read off the sources.
  * When one is in the way for a good reason, change the guideline first, then this.
  */
 class GuidelinesTest {

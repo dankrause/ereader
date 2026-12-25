@@ -1,11 +1,14 @@
 # Nook Launcher
 
-Read before changing anything:
+| Before | Read |
+| --- | --- |
+| Changing anything | `CONTRIBUTING.md` |
+| Changing how a feature works, stored data or the service | `ARCHITECTURE.md` (clubs: also `CLUBS.md`) |
+| Changing anything on screen or on the web page | `DESIGN.md` |
+| Relying on how the device behaves | `NOOK.md` |
+| Building, installing, releasing | `README.md` |
 
-- The [design doc](https://claude.ai/artifact/VPxHUv1Lqme3QHarchS6KH) (a Claude Doc): visual design, code practices, how the features work, what we know about the Nook, and in the last tab what isn't built yet. Read the tab for what you touch, and "Code practices" always.
-- `README.md`: building, installing, the status bar app and the online service.
-
-These must hold even if you can't open the doc:
+These must hold even if nothing else is read:
 
 - The EPUB files on the Nook and in `backup/` must never be lost, and the launcher never changes one.
 - Notes, marks, shelves, tags, highlights and places in books exist nowhere else. Every database upgrade keeps them.
@@ -16,4 +19,4 @@ These must hold even if you can't open the doc:
 - The secrets of the online service (`WEB_KEY`, `FIRST_CODE`, `MAILBOX_PASS`) and the pass of the mailbox: never in git, on GitHub, in logs or chat. Only the address of the online service is public.
 - The repository on GitHub is public and begins at 1.0. The older history (branch `before-github`, tag `v1.0`) stays on this computer: never push it.
 
-Before each commit, run `./gradlew :app:testDebugUnitTest lintDebug assembleRelease`. When a rule changes, change the design doc the same day. When something from "Not built yet" is built, move it to the other tabs.
+Before each commit, run `sh scripts/check`. When a change makes a line in a document untrue, fix it in the same commit.
