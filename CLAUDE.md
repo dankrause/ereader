@@ -20,3 +20,8 @@ These must hold even if nothing else is read:
 - The repository on GitHub is public and begins at 1.0. The older history (branch `before-github`, tag `v1.0`) stays on this computer: never push it.
 
 Before each commit, run `sh scripts/check`. When a change makes a line in a document untrue, fix it in the same commit.
+
+When Dan asks to add a to-do item, write it in `TODO.private.md` (git ignores it; create it if it's missing), or in `TODO.md`, which
+is committed, only if he asks for a public one. Not your own task list, memory, a code comment or another document. Don't start on it:
+act on items in either file only when he asks, and add them only when he asks. Never copy a private item into a tracked file or a
+commit message.

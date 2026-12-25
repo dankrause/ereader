@@ -9,6 +9,7 @@ A launcher, library and ebook reader for the NOOK GlowLight Plus (BNRV510, Andro
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How the code is organized, checks, commits |
 | [NOOK.md](NOOK.md) | What we measured on the device |
 | [CLUBS.md](CLUBS.md) | The rules of online clubs |
+| [TODO.md](TODO.md) | Public to-do list, left alone until asked for. The default list is `TODO.private.md`, which git ignores |
 
 | Folder | Contents |
 | --- | --- |

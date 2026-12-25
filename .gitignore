@@ -9,3 +9,6 @@ backup/
 reference/
 .wrangler/
 .dev.vars
+
+# Private to-do list
+TODO.private.md
