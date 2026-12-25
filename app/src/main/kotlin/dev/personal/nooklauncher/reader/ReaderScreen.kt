@@ -470,45 +470,41 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         panel = Panel.GO_TO
         var typed = ""
         lateinit var number: TextView
-        lateinit var about: TextView
+        lateinit var chapter: TextView
         fun type(new: String) {
             typed = new
             number.update("$typed|")
-            val wanted = typed.toIntOrNull() ?: return about.update("of ${s.pages}")
-            open.headingOf(wanted) { name ->
-                if (typed == new) about.nextUpdate { if (typed == new) about.update(if (name.isEmpty()) "of ${s.pages}" else "of ${s.pages} · $name") }
+            val wanted = typed.toIntOrNull() ?: return chapter.update("")
+            open.headingOf(wanted) { name -> if (typed == new) chapter.nextUpdate { if (typed == new) chapter.update(name) } }
+        }
+        fun digit(value: Int) {
+            val new = "$typed$value".trimStart('0')
+            if (new.isNotEmpty() && new.toInt() <= s.pages) type(new)
+        }
+        val pad = NumberPad(host, ::digit, { if (typed.isNotEmpty()) type(typed.dropLast(1)) }) {
+            typed.toIntOrNull()?.let { wanted ->
+                closeOver()
+                open.show(wanted) { jumped(it) }
             }
         }
-        val bottom = strip(false, lower = Toolbar.HEIGHT - Toolbar.RISE + 10f, upper = 5f) {
+        val bottom = strip(false, lower = Toolbar.HEIGHT - Toolbar.RISE + 10f, upper = 10f) {
             val line = host.row()
-            line.addView(host.label("Go to page", Type.LABEL, bold = true))
-            number = host.label("|", Type.MEDIUM).apply {
+            val left = host.column()
+            left.addView(host.label("Go to page", Type.ROW, bold = true), host.size(-1f, -2f).margins(host, top = 4f))
+            number = host.label("|", Type.LARGE).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 background = host.outline()
                 setPadding(host.dp(10f), 0, host.dp(10f), 0)
             }
-            line.addView(number, host.size(68f, TARGET).margins(host, left = 10f))
-            about = host.label("of ${s.pages}", Type.LABEL, color = GREY)
-            line.addView(about, weight().margins(host, left = 10f))
-            addView(line, host.size(-1f, TARGET))
-            val digits = host.row()
-            digits.background = host.outline()
-            for (digit in "1234567890") digits.addView(host.link("$digit") {
-                val new = (typed + digit).trimStart('0')
-                if (new.isNotEmpty() && new.toInt() <= s.pages) type(new)
-            }.apply { gravity = Gravity.CENTER }, weight(1f, MATCH))
-            addView(digits, host.size(-1f, TARGET).margins(host, top = 6f))
-            val actions = host.row()
-            actions.addView(host.link("Cancel") { showControls() }, host.size(-2f, TARGET))
-            actions.addView(View(host), weight())
-            actions.addView(host.button("Delete") { if (typed.isNotEmpty()) type(typed.dropLast(1)) }, host.size(-2f, TARGET))
-            actions.addView(host.mainButton("Go") {
-                typed.toIntOrNull()?.let { wanted ->
-                    closeOver()
-                    open.show(wanted) { jumped(it) }
-                }
-            }, host.size(110f, TARGET).margins(host, left = 8f))
-            addView(actions, host.size(-1f, TARGET).margins(host, top = 8f))
+            left.addView(number, host.size(110f, 44f).margins(host, top = 14f))
+            left.addText("of ${s.pages}", Type.LABEL, 10f, GREY)
+            chapter = host.text("", Type.LABEL, 2, color = GREY)
+            left.addView(chapter, host.size(-1f, -2f).margins(host, top = 4f))
+            left.addView(View(host), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            left.addView(host.link("Cancel") { showControls() }, host.size(-2f, TARGET))
+            line.addView(left, weight(1f, MATCH).margins(host, right = 28f))
+            line.addView(pad, host.size(NumberPad.WIDTH, NumberPad.HEIGHT))
+            addView(line, host.size(-1f, NumberPad.HEIGHT))
         }
         showOver(titleStrip(s), bottom, bars = true)
     }
