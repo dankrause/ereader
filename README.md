@@ -36,7 +36,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 After the first installation the launcher updates itself over Wi-Fi, see [Releases and updates](#releases-and-updates).
 
 No JDK is needed as long as the project has no `.java` files; a Java runtime (17 or newer) is enough.
-The Android SDK path is in `local.properties`. Builds are signed with `~/.android/debug.keystore`; keep that file, because
+Say where the Android SDK is with `ANDROID_HOME`, or with `sdk.dir=<path>` in `local.properties`, which git ignores. Builds are signed with `~/.android/debug.keystore`; keep that file, because
 a build signed with another key can't be installed over this one.
 
 After reinstalling, the Nook may ask for the home app again: choose Nook Launcher, then Always.
