@@ -77,6 +77,7 @@ class SwapToggle(context: Context, on: Boolean, painter: Painter, border: Boolea
 open class SwapGroup(context: Context, painters: List<Painter>, weights: List<Float>, selected: Int, onPick: (Int) -> Unit) :
     LinearLayout(context) {
     private val faces = painters.mapIndexed { i, painter -> SwapFace(context, i == selected, painter) }
+    private var chosen = selected
 
     constructor(context: Context, labels: List<String>, selected: Int, onPick: (Int) -> Unit) :
         this(context, labels.map { context.textPainter(it) }, labels.map { it.length + 3f }, selected, onPick)
@@ -89,8 +90,8 @@ open class SwapGroup(context: Context, painters: List<Painter>, weights: List<Fl
         faces.forEachIndexed { i, face ->
             addView(face, LayoutParams(0, MATCH, weights[i]))
             face.setOnClickListener {
-                show(i)
-                onPick(i)
+                show(next(i, chosen))
+                onPick(chosen)
             }
         }
     }
@@ -105,9 +106,30 @@ open class SwapGroup(context: Context, painters: List<Painter>, weights: List<Fl
         return super.dispatchTouchEvent(event)
     }
 
+    /** What a tap on [touched] chooses. */
+    protected open fun next(touched: Int, chosen: Int) = touched
+
     /** Marks a choice without reporting it as a pick. */
-    fun show(selected: Int) = faces.forEachIndexed { i, face -> face.set(i == selected) }
+    fun show(selected: Int) {
+        chosen = selected
+        faces.forEachIndexed { i, face -> face.set(i == selected) }
+    }
 }
+
+/**
+ * Off and On. Both words always show, so it is clear which one is active, and a tap is a pure swap of black and white.
+ * The words are small, so a tap on either one switches.
+ */
+@SuppressLint("ViewConstructor")
+open class OnOff(context: Context, on: Boolean, onChange: (Boolean) -> Unit) :
+    SwapGroup(context, listOf("Off", "On"), if (on) 1 else 0, { onChange(it == 1) }) {
+    override fun next(touched: Int, chosen: Int) = 1 - chosen
+
+    fun show(on: Boolean) = show(if (on) 1 else 0)
+}
+
+/** The width of an [OnOff]. */
+const val ON_OFF = 78f
 
 /** One choice out of a few, as plain words. The chosen one is underlined, and only the line is redrawn. */
 @SuppressLint("ViewConstructor")

@@ -26,7 +26,7 @@ class QuickSettings(context: Context, private val web: WebControl, onSettings: (
     private val inside = context.column()
     private val wifiText = context.label("", Type.SMALL, color = GREY)
     private val webText = context.label("", Type.SMALL, color = GREY)
-    private val webSwitch = onOff(context, false) { web.switch(it) }
+    private val webSwitch = OnOff(context, false) { web.switch(it) }
     private var closing = false
 
     init {
@@ -61,7 +61,7 @@ class QuickSettings(context: Context, private val web: WebControl, onSettings: (
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
         web.follow(if (visibility != VISIBLE) null else { on, words ->
-            webSwitch.show(if (on) 1 else 0)
+            webSwitch.show(on)
             webText.update(words)
         })
     }
@@ -87,14 +87,6 @@ class QuickSettings(context: Context, private val web: WebControl, onSettings: (
 
 /** How long the panel needs to go white. */
 const val BLANK_MS = 350L
-
-/** The width of a choice of Off and On. */
-const val ON_OFF = 78f
-
-/** Both words always show, so it is clear which one is active, and a tap is a pure swap of black and white. */
-fun onOff(context: Context, on: Boolean, onChange: (Boolean) -> Unit) = SwapGroup(context, OFF_ON, if (on) 1 else 0) { onChange(it == 1) }
-
-private val OFF_ON = listOf("Off", "On")
 
 /** Hears about every change of the light, whoever makes it. */
 private class LightWatch(private val context: Context, private val onChange: () -> Unit) : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -131,8 +123,8 @@ class LightStepper(context: Context) : Stepper(context, lightText(context), {
 
 /** The light off, or on at the level it had. */
 @SuppressLint("ViewConstructor")
-class LightSwitch(context: Context) : SwapGroup(context, OFF_ON, if (Frontlight.isOn(context)) 1 else 0, { Frontlight.switch(context, it == 1) }) {
-    private val light = LightWatch(context) { show(if (Frontlight.isOn(context)) 1 else 0) }
+class LightSwitch(context: Context) : OnOff(context, Frontlight.isOn(context), { Frontlight.switch(context, it) }) {
+    private val light = LightWatch(context) { show(Frontlight.isOn(context)) }
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
@@ -144,7 +136,7 @@ class LightSwitch(context: Context) : SwapGroup(context, OFF_ON, if (Frontlight.
 @SuppressLint("ViewConstructor")
 @Suppress("DEPRECATION")
 class WifiSwitch(context: Context, private val onText: (String) -> Unit = {}) :
-    SwapGroup(context, OFF_ON, if (isOn(wifi(context))) 1 else 0, { wifi(context).isWifiEnabled = it == 1 }) {
+    OnOff(context, isOn(wifi(context)), { wifi(context).isWifiEnabled = it }) {
     private var listening = false
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = refresh()
@@ -152,7 +144,7 @@ class WifiSwitch(context: Context, private val onText: (String) -> Unit = {}) :
 
     private fun refresh() {
         val wifi = wifi(context)
-        show(if (isOn(wifi)) 1 else 0)
+        show(isOn(wifi))
         val info = if (wifi.isWifiEnabled) wifi.connectionInfo else null
         onText(when {
             !isOn(wifi) -> ""

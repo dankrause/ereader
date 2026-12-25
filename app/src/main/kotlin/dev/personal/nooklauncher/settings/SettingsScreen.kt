@@ -39,7 +39,7 @@ import dev.personal.nooklauncher.ui.label
 import dev.personal.nooklauncher.ui.link
 import dev.personal.nooklauncher.ui.margins
 import dev.personal.nooklauncher.ui.nextUpdate
-import dev.personal.nooklauncher.ui.onOff
+import dev.personal.nooklauncher.ui.OnOff
 import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.textPainter
@@ -79,7 +79,7 @@ abstract class SettingsPage(host: MainActivity) : Screen(host) {
     }
 
     protected fun toggle(name: String, on: Boolean, onChange: (Boolean) -> Unit): View {
-        return setting(name, onOff(host, on, onChange), ON_OFF)
+        return setting(name, OnOff(host, on, onChange), ON_OFF)
     }
 
     /** Runs slow work off the main thread, then hands its result back, unless you have left the page by then. */
@@ -153,11 +153,11 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
     private fun clock() = host.column().apply {
         section("Date and time")
         val clock = note(clockText())
-        lateinit var network: SwapGroup
-        network = onOff(host, Clock.isAutomatic(host)) { on ->
+        lateinit var network: OnOff
+        network = OnOff(host, Clock.isAutomatic(host)) { on ->
             background({ Clock.setAutomatic(on) }) { ok ->
                 if (!ok) {
-                    network.show(if (on) 0 else 1)
+                    network.show(!on)
                     clock.update("Could not change this setting")
                 }
             }

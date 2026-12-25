@@ -19,7 +19,7 @@ import dev.personal.nooklauncher.ui.column
 import dev.personal.nooklauncher.ui.dp
 import dev.personal.nooklauncher.ui.label
 import dev.personal.nooklauncher.ui.margins
-import dev.personal.nooklauncher.ui.onOff
+import dev.personal.nooklauncher.ui.OnOff
 import dev.personal.nooklauncher.ui.outline
 import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.size
@@ -90,6 +90,6 @@ fun Context.offOn(name: String, why: String, on: Boolean, onChange: (Boolean) ->
     words.addView(label(name, Type.LABEL, bold = true))
     words.addView(label(why, Type.SMALL, color = GREY).apply { maxLines = 2 }, size(-1f, -2f).margins(this, top = 3f))
     line.addView(words, weight())
-    line.addView(onOff(this, on, onChange), size(110f, TARGET).margins(this, left = 20f))
+    line.addView(OnOff(this, on, onChange), size(110f, TARGET).margins(this, left = 20f))
     return line
 }

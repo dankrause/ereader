@@ -94,7 +94,7 @@ Use these before drawing a new one. Black means on or chosen, everywhere.
 | Two taps | `confirmButton` | What can’t be undone, or restarts the Nook. The words change; no dialog |
 | Link | `link` | With “›” it opens another page. Without it, it acts here |
 | Choice | `SwapGroup` | Every option shows, so you see what is on |
-| Off and On | `onOff`, `offOn` | A setting; `offOn` has a line that explains it |
+| Off and On | `OnOff`, `offOn` | A setting; `offOn` has a line that explains it. A tap on either word switches |
 | Toggle | `SwapToggle` | A mark on a book: finished, a tag, chosen in a list |
 | Tabs | `Tabs` | What the page lists. The line moves at once, the list follows |
 | Stepper | `Stepper` | In place of a slider. The light goes to the next multiple of 5% (`LightStepper`) |

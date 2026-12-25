@@ -24,7 +24,7 @@ import dev.personal.nooklauncher.ui.button
 import dev.personal.nooklauncher.ui.column
 import dev.personal.nooklauncher.ui.label
 import dev.personal.nooklauncher.ui.margins
-import dev.personal.nooklauncher.ui.onOff
+import dev.personal.nooklauncher.ui.OnOff
 import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.update
@@ -45,7 +45,7 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
         screen.addSubtitle("Launcher ${Updates.launcherName}" + Updates.barName?.let { " · Status bar $it" }.orEmpty())
         val daily = host.row()
         daily.addView(host.label("Look for new versions once a day", Type.LABEL), weight())
-        daily.addView(onOff(host, Updates.looks) { Updates.looks = it }, host.size(ON_OFF, TARGET))
+        daily.addView(OnOff(host, Updates.looks) { Updates.looks = it }, host.size(ON_OFF, TARGET))
         screen.addView(daily, host.size(-1f, TARGET).margins(host, top = 18f))
         state = host.label(stateText(), Type.TEXT).apply { maxLines = 3 }
         screen.addView(state, host.size(-1f, 60f).margins(host, top = 24f))
