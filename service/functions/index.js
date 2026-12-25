@@ -296,7 +296,7 @@ async function fileOf(uid, a) {
 async function perform(uid, a, now) {
   const op = String(a.op ?? '').slice(0, 40);
   const deed = Object.hasOwn(DEEDS, a.do) ? DEEDS[a.do] : null;
-  if (!op || (!deed && a.do !== 'notes' && !clubs.isAct(a.do))) return { op, error: 'This launcher is too old or too new for this.' };
+  if (!op || (!deed && a.do !== 'notes' && !clubs.isAct(a.do))) return { op, error: 'This version is too old or too new for this.' };
   try {
     const file = await fileOf(uid, a);
     let after;

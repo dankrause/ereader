@@ -42,7 +42,7 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
     override fun build(): View {
         val screen = host.page()
         screen.addView(host.header("Updates", { host.back() }))
-        screen.addSubtitle("Launcher ${Updates.launcherName}" + Updates.barName?.let { " · Status bar $it" }.orEmpty())
+        screen.addSubtitle("Version ${Updates.launcherName}" + Updates.barName?.let { " · Status bar $it" }.orEmpty())
         val daily = host.row()
         daily.addView(host.label("Look for new versions once a day", Type.LABEL), weight())
         daily.addView(OnOff(host, Updates.looks) { Updates.looks = it }, host.size(ON_OFF, TARGET))
@@ -112,4 +112,4 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
 }
 
 /** The versions in it, for people. */
-fun Release.words() = listOfNotNull(launcher?.let { "launcher ${it.name}" }, bar?.let { "status bar ${it.name}" }).joinToString(" and ")
+fun Release.words() = listOfNotNull(launcher?.let { "version ${it.name}" }, bar?.let { "status bar ${it.name}" }).joinToString(" and ")

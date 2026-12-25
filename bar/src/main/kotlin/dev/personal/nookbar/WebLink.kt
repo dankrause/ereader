@@ -50,7 +50,7 @@ class WebLink(private val context: Context) : WebControl {
                 null
             }
             val on = answer?.getBoolean(LauncherPages.WEB_IS_ON) ?: false
-            val words = answer?.getString(LauncherPages.WEB_WORDS) ?: if (what == LauncherPages.WEB_ON) "The launcher didn’t answer" else ""
+            val words = answer?.getString(LauncherPages.WEB_WORDS) ?: if (what == LauncherPages.WEB_ON) "That didn’t work. Try again." else ""
             main.post { show?.invoke(on, words) }
         }
     }

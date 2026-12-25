@@ -88,7 +88,7 @@ fun changeText(kind: String, goal: Goal?, to: Boolean, who: String, book: String
     "round" -> "Become a Round Table club"
     "left" -> "${name(who)} left, so everybody decides now"
     "absent" -> "${name(who)} was away for 90 days, so everybody decides now"
-    else -> "Something this launcher is too old for"
+    else -> "Something that needs a newer version"
 }
 
 /** "you" within a sentence. */

@@ -39,7 +39,7 @@ The toolbar has, from left to right, Library, Catalogs, the current book, Book c
 | Reader | A page of the book. A tap in the middle shows contents, annotations, find, font and size, jumps and the light |
 | Catalogs | Free books from OPDS catalogs, with search, “Get”, and “Get all” for a page |
 | Book club | Members, clubs, books read together, and connecting a Nook. A dot on its button means somebody is there |
-| Settings | Device, Launcher and Reading. Web access, lock screen and status bar are under Launcher |
+| Settings | Device, Reading and General. Web access, lock screen and status bar are under General |
 | Quick settings | Light, Wi-Fi and web access, by a tap on the status bar in any app |
 
 ## Library

@@ -67,6 +67,7 @@ Ten sizes, named in `ui/Views.kt` as `Type`, and none in between. Roboto in regu
 
 - Cursive is for page titles and headings of content: Up next, About, My note, Versions. Settings headings are plain bold, because they label controls.
 - Bold marks what you tap or look for: names in a list, links, buttons. Filters and sorting are regular, so they stay behind the main tabs.
+- People don’t know what a launcher is. Say “this version”, “the Nook” or what it does; only the name Nook Launcher stays.
 - Cut long text at the end of a whole line, with “…”.
 
 ## Grays

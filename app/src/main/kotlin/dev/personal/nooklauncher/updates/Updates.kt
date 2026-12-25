@@ -251,7 +251,7 @@ object Updates {
             own != null && own.isNotEmpty() && new.signatures?.toList() == own.toList()
         if (!right) {
             file.delete()
-            throw Problem("This version isn’t signed by the maker of this launcher, so it wasn’t installed.")
+            throw Problem("This version doesn’t come from the maker of the one you have, so it wasn’t installed.")
         }
     }
 

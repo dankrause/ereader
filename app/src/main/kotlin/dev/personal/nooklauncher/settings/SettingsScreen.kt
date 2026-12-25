@@ -91,7 +91,7 @@ abstract class SettingsPage(host: MainActivity) : Screen(host) {
     }
 }
 
-/** Settings, on three tabs: the device itself, the launcher, and reading. */
+/** Settings, on three tabs: the device itself, reading, and all the rest. */
 class SettingsScreen(host: MainActivity) : SettingsPage(host) {
     private var tab = 0
     private var scanNote: TextView? = null
@@ -108,7 +108,7 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
         val screen = host.page()
         screen.addView(host.header("Settings"))
         val tabs = host.row()
-        tabs.addView(Tabs(host, listOf("Device", "Launcher", "Reading"), tab) {
+        tabs.addView(Tabs(host, listOf("Device", "Reading", "General"), tab) {
             if (it != tab) {
                 tab = it
                 host.change(area) { fill() }
@@ -128,8 +128,8 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
         columns.gravity = Gravity.TOP
         val sides = when (tab) {
             0 -> listOf(screenAndWifi(), clock())
-            1 -> listOf(libraryAndLock(), system())
-            else -> listOf(tapping(), host.column())
+            1 -> listOf(tapping(), host.column())
+            else -> listOf(libraryAndLock(), system())
         }
         sides.forEachIndexed { i, side -> columns.addView(side, weight().margins(host, left = if (i == 0) 0f else 32f)) }
         area.removeAllViews()
@@ -221,7 +221,7 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
     private fun system() = host.column().apply {
         section("Home button")
         val home = note(homeText())
-        item(host.button("Clear default launcher") {
+        item(host.button("Ask me again") {
             host.packageManager.clearPackagePreferredActivities(host.packageName)
             home.update(homeText())
         })
@@ -311,9 +311,9 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val current = host.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
         return when (current?.activityInfo?.packageName) {
-            host.packageName -> "Opens this launcher"
-            null, "android" -> "Asks which launcher to use"
-            else -> "Opens the stock launcher"
+            host.packageName -> "Opens this home page"
+            null, "android" -> "Asks which home page to open"
+            else -> "Opens the Nook’s original home page"
         }
     }
 

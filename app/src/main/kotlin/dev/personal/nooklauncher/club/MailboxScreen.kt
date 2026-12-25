@@ -26,7 +26,7 @@ class MailboxScreen(host: MainActivity) : ClubPage(host) {
         screen.addView(host.header("Online mailbox", { host.back() }))
         screen.addSubtitle("For friends who are not here at the same time")
         if (!Mailbox.exists) {
-            screen.addText("This launcher doesn’t know a mailbox.", Type.TEXT, 14f)
+            screen.addText("This version has no mailbox.", Type.TEXT, 14f)
             return screen
         }
         screen.choice("Use the online mailbox", "Without it, things only go around while two of you are on the same Wi-Fi", Mailbox.isOn, 18f) { Mailbox.turn(it) }
@@ -34,7 +34,7 @@ class MailboxScreen(host: MainActivity) : ClubPage(host) {
         screen.addView(state, host.size(-1f, 44f).margins(host, top = 24f))
         screen.addView(host.button("Look now") { Mailbox.look() }, host.size(120f, TARGET).margins(host, top = 6f))
         screen.addText(
-            "Annotations, invitations and books wait there until your friends’ Nooks look. That happens by itself while the launcher is on screen, at most every half hour.",
+            "Annotations, invitations and books wait there until your friends’ Nooks look. That happens by itself while you use the Nook, at most every half hour.",
             Type.LABEL, 24f, GREY, 4
         )
         screen.addText("Everything is encrypted on your Nook. Only those you share it with can read it.", Type.LABEL, 10f, GREY, 3)

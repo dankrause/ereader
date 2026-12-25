@@ -56,6 +56,11 @@ class GuidelinesTest {
 
     @Test fun textOnScreenHasRealApostrophes() = forbid("Write ’ in text people read.", "\"[^\"]*[a-z]'(s|t|re|ll|ve|d|m)\\b[^\"]*\"") { it.isUi }
 
+    @Test fun nobodyHasToKnowWhatALauncherIs() = forbid(
+        "Say “this version”, “the Nook” or what it does. Only its name, Nook Launcher, may stay.",
+        "^(?!.*\\bLog\\.).*\"([^\"]* )?(?<!Nook )([Ll]aunchers? [^\"]*|(?<= )[Ll]aunchers?\\b[^\"]*)\""
+    )
+
     @Test fun webPageUsesItsTokens() {
         val loose = css.mapIndexedNotNull { i, line ->
             val rest = line.replace(Regex("--[\\w-]+:[^;}]*"), "")

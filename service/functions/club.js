@@ -286,7 +286,7 @@ const KINDS = {
 };
 
 function propose(club, uid, a, now, ctx) {
-  if (!Object.hasOwn(KINDS, a.kind)) refuse('This launcher is too old or too new for this.');
+  if (!Object.hasOwn(KINDS, a.kind)) refuse('This version is too old or too new for this.');
   const more = KINDS[a.kind](club, a, now);
   const twice = club.proposals.some((p) => p.kind === a.kind && (!['ban', 'unban'].includes(a.kind) || p.who === more.who));
   if (twice) refuse('There is an open proposal for this already.');

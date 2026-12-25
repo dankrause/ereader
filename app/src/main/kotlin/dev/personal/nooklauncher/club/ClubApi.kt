@@ -47,7 +47,7 @@ class ClubApi(private val context: Context) {
     } catch (e: BadRequest) {
         throw e
     } catch (e: JSONException) {
-        HttpServer.error(400, "The two launchers don’t understand each other. Is one of them older?")
+        HttpServer.error(400, "The two Nooks don’t understand each other. Does one have an older version?")
     } catch (e: IOException) {
         Log.i(TAG, "${r.path}: $e")
         HttpServer.error(400, "The question didn’t arrive in one piece.")
@@ -79,7 +79,7 @@ class ClubApi(private val context: Context) {
                 Club.left(member.id)
                 Said()
             }
-            else -> sorry("The other Nook has an older launcher, which can’t do this.")
+            else -> sorry("The other Nook has an older version, which can’t do this.")
         }
     }
 

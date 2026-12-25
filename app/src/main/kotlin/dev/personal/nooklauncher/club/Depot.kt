@@ -56,7 +56,7 @@ class Depot(private val context: Context, private val home: String, private val 
             if (code in AGAIN && ++tries < TRIES) continue
             throw when (code) {
                 404 -> Missing()
-                401 -> Problem("The mailbox doesn’t know this launcher. Is there a newer version?")
+                401 -> Problem("The mailbox doesn’t accept this version. Is there a newer one?")
                 413 -> Problem("This is too large for the mailbox.")
                 429 -> Problem("The mailbox has had enough for today. It goes on tomorrow.")
                 507 -> Problem("The mailbox is full. Old books are cleared away after a month.")

@@ -356,7 +356,7 @@ object Together {
             }
             "give" -> learn(id, text, who)
             "invite" -> invited(who, text)
-            else -> return JSONObject().put("error", "The other Nook has an older launcher, which can’t do this.")
+            else -> return JSONObject().put("error", "The other Nook has an older version, which can’t do this.")
         }
         return JSONObject()
     }
