@@ -292,6 +292,10 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
             panel == Panel.WORD || panel == Panel.CHOOSE -> return moveEnd(x, y)
             controls || panel != Panel.NONE -> return closeOver()
         }
+        if (book != null && page.isOnBookmark(x, y)) {
+            removeBookmarks(book, now)
+            return page.nextUpdate { sheet?.let { showPage(it) } }
+        }
         val back = from
         if (back != null && y > page.height - host.dp(PageView.BOTTOM) && x < page.width / 2) {
             from = null
@@ -404,7 +408,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         val book = book
         // Only a book of the library can keep one.
         if (book != null) top.addView(SwapToggle(host, bookmarks(book, s).isNotEmpty(), host.textPainter("Bookmark", Type.LABEL)) { on ->
-            if (on) bookmark(book, s) else bookmarks(book, s).forEach { store.removeMark(book, it) }
+            if (on) bookmark(book, s) else removeBookmarks(book, s)
             page.nextUpdate { showPage(s) }
         }, host.size(90f, TARGET))
         addView(top, host.size(-1f, 44f))
@@ -432,6 +436,8 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         val words = s.chapter.passage(s.page.start, minOf(s.page.end, s.page.start + 160)).replace('\n', ' ')
         store.setMark(book, Mark(System.currentTimeMillis(), s.number, s.page.start, s.page.start, words, "", s.pageNumber, s.heading))
     }
+
+    private fun removeBookmarks(book: Book, s: Sheet) = bookmarks(book, s).forEach { store.removeMark(book, it) }
 
     private fun pageStrip(s: Sheet) = strip(false, lower = Toolbar.HEIGHT - Toolbar.RISE + 10f, upper = 0f) {
         val where = host.row()

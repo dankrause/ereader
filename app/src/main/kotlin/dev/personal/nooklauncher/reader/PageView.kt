@@ -110,6 +110,10 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         }
     }
 
+    /** Whether there is a bookmark here, with some room around it. */
+    fun isOnBookmark(x: Float, y: Float) =
+        bookmarked && x > width - context.dp(RIBBON_RIGHT + RIBBON + NEAR) && y < context.dp(RIBBON_LONG + NEAR)
+
     // ---------- drawing ----------
 
     override fun onDraw(canvas: Canvas) {
@@ -218,13 +222,14 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
     }
 
     private fun ribbon(canvas: Canvas, unit: Float) {
-        val x = width - 30 * unit
+        val right = width - RIBBON_RIGHT * unit
+        val left = right - RIBBON * unit
         canvas.drawPath(Path().apply {
-            moveTo(x, 0f)
-            lineTo(x + 12 * unit, 0f)
-            lineTo(x + 12 * unit, 20 * unit)
-            lineTo(x + 6 * unit, 15 * unit)
-            lineTo(x, 20 * unit)
+            moveTo(left, 0f)
+            lineTo(right, 0f)
+            lineTo(right, RIBBON_LONG * unit)
+            lineTo((left + right) / 2, (RIBBON_LONG - 6) * unit)
+            lineTo(left, RIBBON_LONG * unit)
             close()
         }, paint)
     }
@@ -285,6 +290,10 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         /** From one dot under a passage to the next. */
         private const val DOTS = 4f
         private const val NEAR = 8f
+        /** The bookmark, which ends above the text: its width, its length, and how far it is from the edge. */
+        private const val RIBBON = 16f
+        private const val RIBBON_LONG = 25f
+        private const val RIBBON_RIGHT = 18f
         private const val MOVED = 12f
         private const val HOLD_MS = 450L
         /** Where a line under words is, in the height of the line. */
