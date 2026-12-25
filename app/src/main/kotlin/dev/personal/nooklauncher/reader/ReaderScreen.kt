@@ -415,7 +415,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         val links = host.row()
         val all = listOf<Pair<String, () -> Unit>>(
             "Contents ›" to { parts(0) }, "Annotations ›" to { parts(2) }, "Find ›" to { find() },
-            "Text ›" to { showText() }, "Book details ›" to { host.open(BookScreen(host, path)) }
+            "Font and size ›" to { showText() }, "Book details ›" to { host.open(BookScreen(host, path)) }
         )
         all.forEachIndexed { i, (name, action) ->
             if (i > 0) links.addView(View(host), weight())
@@ -533,7 +533,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         lateinit var panelView: View
         panelView = strip(false, lower = 14f, upper = 8f) {
             val head = host.row()
-            head.addView(host.label("Text", Type.ROW, bold = true))
+            head.addView(host.label("Font and size", Type.ROW, bold = true))
             head.addView(SwapGroup(host, listOf("Plain", "Book’s own style").map { host.textPainter(it) }, listOf(1f, 1f), if (own) 1 else 0) {
                 own = it == 1
                 saved = null
@@ -648,7 +648,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
                 head.gravity = Gravity.BOTTOM
                 head.addView(host.label(entries.firstOrNull()?.word ?: word, Type.BOOK, bold = true))
                 head.addView(host.label(entries.firstOrNull()?.sound?.let { if (it.isEmpty()) "" else "/$it/" }.orEmpty(), Type.LABEL, color = GREY), weight().margins(host, left = 10f))
-                head.addView(host.link("Close") { closeOver() }, host.size(-2f, TARGET))
+                head.addView(host.link("Cancel") { closeOver() }, host.size(-2f, TARGET))
                 addView(head, host.size(-1f, TARGET))
                 if (entries.isEmpty()) addText("This word isn’t in the dictionary.", Type.TEXT, 6f)
                 meanings(entries)
@@ -680,7 +680,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         showNear(chosen, LOW_CHOICE) {
             val head = host.row()
             head.addView(host.label("$count ${if (count == 1) "word" else "words"}. Tap another word to move the end.", Type.LABEL, color = GREY), weight())
-            head.addView(host.link("Close") { closeOver() }, host.size(-2f, TARGET))
+            head.addView(host.link("Cancel") { closeOver() }, host.size(-2f, TARGET))
             addView(head, host.size(-1f, TARGET))
             actions(chosen)
         }

@@ -36,7 +36,7 @@ The toolbar has, from left to right, Library, Catalogs, the current book, Book c
 | Home | “Reading now” is the book opened last, with its description. “Up next” shows started books, then new ones, as many as fit |
 | Library | Books, Authors, Series, Shelves and Tags, with filters, sorting and search. A grid of 8 books or a list of 5. Tap a cover to read, a title for details |
 | Book details | Read, Finished, shelves and tags, your note, the description, annotations, reading together, removing |
-| Reader | A page of the book. A tap in the middle shows contents, annotations, find, text settings, jumps and the light |
+| Reader | A page of the book. A tap in the middle shows contents, annotations, find, font and size, jumps and the light |
 | Catalogs | Free books from OPDS catalogs, with search, “Get”, and “Get all” for a page |
 | Book club | Members, clubs, books read together, and connecting a Nook. A dot on its button means somebody is there |
 | Settings | Device, Launcher and Reading. Web access, lock screen and status bar are under Launcher |
