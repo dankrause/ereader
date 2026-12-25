@@ -71,13 +71,12 @@ Ten sizes, named in `ui/Views.kt` as `Type`, and none in between. Roboto in regu
 
 ## Grays
 
-The panel shows 16 grays, all multiples of #111111. The launcher uses five, and covers are dithered to all 16.
+The panel shows 16 grays, all multiples of #111111. The launcher uses four, and covers are dithered to all 16.
 
 | Name | Value | For |
 | --- | --- | --- |
 | `BLACK` | #000000 | Text, lines, icons, what is on |
-| `GREY` | #555555 | Text that matters less. Contrast 7.5 to 1 |
-| `SCRIPT_GREY` | #666666 | Cursive headings only. 5.7 to 1 |
+| `GREY` | #333333 | Text that matters less, and cursive headings below the title. Contrast 12.6 to 1 |
 | `DIM` | #AAAAAA | The part of an icon that is off. Never text |
 | `WHITE` | #FFFFFF | Every background |
 

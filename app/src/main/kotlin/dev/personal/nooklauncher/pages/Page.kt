@@ -23,7 +23,6 @@ import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.PAGE
 import dev.personal.nooklauncher.ui.PagerBar
-import dev.personal.nooklauncher.ui.SCRIPT_GREY
 import dev.personal.nooklauncher.ui.TARGET
 import dev.personal.nooklauncher.ui.Type
 import dev.personal.nooklauncher.ui.button
@@ -126,7 +125,7 @@ private class Arrow(context: Context, private val middle: Float) : View(context)
 fun Context.scriptSection(title: String, vararg links: View): View {
     val line = row()
     line.gravity = Gravity.BOTTOM
-    line.addView(Script(this, title, Type.SECTION, SCRIPT_GREY), weight(1f, dp(36f)))
+    line.addView(Script(this, title, Type.SECTION, GREY), weight(1f, dp(36f)))
     links.forEach { line.addView(it, size(-2f, TARGET).margins(this, left = 20f)) }
     return line
 }

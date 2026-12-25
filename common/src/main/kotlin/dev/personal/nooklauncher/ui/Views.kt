@@ -18,11 +18,8 @@ import kotlin.math.roundToInt
 const val BLACK = Color.BLACK
 const val WHITE = Color.WHITE
 
-/** For text that matters less. */
-val GREY = Color.rgb(0x55, 0x55, 0x55)
-
-/** For large cursive headings below the title, whose thin lines look darker than they are. */
-val SCRIPT_GREY = Color.rgb(0x66, 0x66, 0x66)
+/** For text that matters less, and cursive headings below the title. */
+val GREY = Color.rgb(0x33, 0x33, 0x33)
 
 /** For the parts of an icon that are switched off. */
 val DIM = Color.rgb(0xAA, 0xAA, 0xAA)

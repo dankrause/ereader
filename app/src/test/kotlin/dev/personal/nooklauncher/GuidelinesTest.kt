@@ -51,7 +51,7 @@ class GuidelinesTest {
     }
 
     @Test fun coloursComeFromTheToolkit() = forbid(
-        "Use BLACK, WHITE, GREY, SCRIPT_GREY or DIM of ui/Views.kt.", "\\bColor\\.|0x[Ff]{2}[0-9A-Fa-f]{6}\\b"
+        "Use BLACK, WHITE, GREY or DIM of ui/Views.kt.", "\\bColor\\.|0x[Ff]{2}[0-9A-Fa-f]{6}\\b"
     ) { it.isUi && it.name != "Views.kt" }
 
     @Test fun textOnScreenHasRealApostrophes() = forbid("Write ’ in text people read.", "\"[^\"]*[a-z]'(s|t|re|ll|ve|d|m)\\b[^\"]*\"") { it.isUi }

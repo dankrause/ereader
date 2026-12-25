@@ -18,7 +18,6 @@ import dev.personal.nooklauncher.pages.text
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.PAGE
-import dev.personal.nooklauncher.ui.SCRIPT_GREY
 import dev.personal.nooklauncher.ui.TARGET
 import dev.personal.nooklauncher.ui.Type
 import dev.personal.nooklauncher.ui.column
@@ -85,7 +84,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         if (next.childCount == 0) return
         val heads = FrameLayout(host)
         val clubs = minOf(ofClubs().size, next.childCount)
-        fun head(text: String, left: Int) = heads.addView(Script(host, text, Type.SECTION, SCRIPT_GREY), FrameLayout.LayoutParams(MATCH, MATCH).apply { leftMargin = left })
+        fun head(text: String, left: Int) = heads.addView(Script(host, text, Type.SECTION, GREY), FrameLayout.LayoutParams(MATCH, MATCH).apply { leftMargin = left })
         if (clubs > 0) head("Book club", 0)
         // Above the first one that isn't a club's, but clear of the words before it.
         val before = (0 until clubs).sumOf { i -> (next.getChildAt(i).layoutParams as LinearLayout.LayoutParams).run { width + leftMargin } }
