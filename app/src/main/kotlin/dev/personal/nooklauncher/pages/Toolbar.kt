@@ -2,7 +2,6 @@ package dev.personal.nooklauncher.pages
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -29,22 +28,13 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
     private val tools = Tool.values()
     private val icons = tools.map { BitmapFactory.decodeResource(resources, it.icon) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    /** Where the drawing in the picture of each icon begins and ends. */
-    private val drawn = icons.map { drawnPart(it) }
-    /** The edge of the book button is its circle. */
-    private val widths = drawn.mapIndexed { i, part -> if (i == Tool.OPEN_BOOK.ordinal) context.dp(1f) * 2 * RADIUS else part.count().toFloat() }
-    private var spread = Spread(widths, 0f)
+    private var spread = spreadOver(0)
     private var down: Tool? = null
 
-    private fun drawnPart(icon: Bitmap): IntRange {
-        val pixels = IntArray(icon.width * icon.height)
-        icon.getPixels(pixels, 0, icon.width, 0, 0, icon.width, icon.height)
-        val columns = (0 until icon.width).filter { x -> (0 until icon.height).any { pixels[it * icon.width + x] ushr 24 > FAINT } }
-        return columns.first()..columns.last()
-    }
+    private fun spreadOver(width: Int) = Spread(tools.size, context.dp(1f) * RADIUS, width.toFloat())
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        spread = Spread(widths, w.toFloat())
+        spread = spreadOver(w)
     }
 
     /** The page that is open gets a mark above its icon. */
@@ -83,9 +73,8 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
         canvas.drawCircle(center, middle, d(RADIUS - 0.75f), paint)
         icons.forEachIndexed { i, icon ->
             val y = if (i == Tool.OPEN_BOOK.ordinal) middle else line + d(26.5f)
-            val left = middles[i] - (drawn[i].first + drawn[i].last + 1) / 2f
             // On whole pixels, or its lines blur.
-            canvas.drawBitmap(icon, Math.round(left).toFloat(), y - icon.height / 2f, paint)
+            canvas.drawBitmap(icon, Math.round(middles[i] - icon.width / 2f).toFloat(), y - icon.height / 2f, paint)
         }
         for (tool in badges) {
             val x = middles[tool.ordinal] + d(14.5f)
@@ -113,7 +102,5 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
         const val RISE = 8f
         const val HEIGHT = 52f + RISE
         private const val RADIUS = 34f
-        /** Of 255. Less than this is only the soft edge of a line. */
-        private const val FAINT = 40
     }
 }

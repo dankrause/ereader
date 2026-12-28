@@ -45,7 +45,7 @@ The screen is 536 × 724 dp at 300 pixels per inch, always upright. A dp is 2 pi
 | Page links | 32, with 12 below |
 | Settings | two columns, 32 between; 8 between items, 30 above a heading |
 | Quick settings | 24 above and below, 40 at the sides, lines 8 apart |
-| Toolbar | Three icons on each side of the book button, which is a circle of 68, 8 above the bar and 8 off the bottom edge. The same space, about 40, between the edges of all of them, the circle’s included, and at both ends of the bar (`Spread`) |
+| Toolbar | Three icons on each side of the book button, which is a circle of 68, 8 above the bar and 8 off the bottom edge. The circle is in the middle of the screen. From the end of the bar to the circle’s edge, the centers of the icons are 58.5 apart (`Spread`) |
 
 - 32 dp is 5.4 mm. Android recommends 48 dp and WCAG 2.2 asks for at least 24. Dan chose 32, because it fits more on a page.
 - Reach makes up for small targets. A whole row reacts, the space between two tabs belongs to one of them, and the margin belongs to what is beside it (`MarginReach`). The back arrow reacts on 54 × 62, from the edge of the screen to the title.
