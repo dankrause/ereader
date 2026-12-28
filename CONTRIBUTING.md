@@ -136,7 +136,7 @@ sh scripts/check
 ```
 
 It runs `./gradlew :app:testDebugUnitTest lintDebug assembleRelease` and the online service's tests. A part it can't run
-is reported as SKIPPED. CI runs the same steps.
+is reported as SKIPPED. CI runs this script.
 
 - Logic without Android gets a unit test, and so does every bug fixed in it.
 - `BOOKS=/path/to/epubs` before the command puts every book in that folder through our reader. Do that after a change to it.

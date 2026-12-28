@@ -1,5 +1,5 @@
 #!/bin/sh
-# Everything that can be checked without a Nook or a live service. CI runs the same steps.
+# Everything that can be checked without a Nook or a live service. CI runs this script.
 set -eu
 cd "$(dirname "$0")/.."
 skipped=
@@ -22,6 +22,7 @@ fi
 
 if [ -n "$skipped" ]; then
     echo "== checks passed, SKIPPED: $skipped"
+    [ -z "${CI:-}" ] || exit 1  # CI has everything, so a skipped step there is a failure
 else
     echo "== all checks passed"
 fi
