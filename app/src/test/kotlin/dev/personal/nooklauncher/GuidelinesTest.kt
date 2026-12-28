@@ -73,6 +73,11 @@ class GuidelinesTest {
         assertTrue("The page has no animation.\n" + moving.joinToString("\n"), moving.isEmpty())
     }
 
+    @Test fun webPageBarsStayAtTheBottom() {
+        val sliding = css.filter { Regex("env\\(").containsMatchIn(it.replace(Regex("/\\*.*?\\*/"), "")) }
+        assertTrue("Phones change env(safe-area-inset-bottom) while you scroll, so what uses it moves.\n" + sliding.joinToString("\n"), sliding.isEmpty())
+    }
+
     // ---------- power ----------
 
     @Test fun onlyAwakeHoldsLocks() = forbid("Use system/Awake.kt.", "newWakeLock|createWifiLock|createMulticastLock|FLAG_KEEP_SCREEN_ON") { it.name != "Awake.kt" }

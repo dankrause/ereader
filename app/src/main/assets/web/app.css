@@ -71,13 +71,14 @@ main{padding:16px 16px 180px}
 .empty h2{margin-bottom:6px;font-size:20px;color:var(--on)}
 .notice{margin-bottom:14px;padding:14px 18px;border-radius:20px;background:var(--am);color:var(--onam)}
 
-nav{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:11px 12px max(8px,env(safe-area-inset-bottom));display:flex;background:var(--c1)}
+/* What sits at the bottom never uses env(safe-area-inset-bottom): phones change it while you scroll, and the icons slid up. 16px clears their gesture bar. */
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:11px 12px 16px;display:flex;background:var(--c1)}
 nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;font-weight:500;color:var(--var);text-decoration:none}
 nav a span{width:64px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center}
 nav a[aria-current]{font-weight:700;color:var(--on)}
 nav a[aria-current] span{background:var(--sc);color:var(--onsc)}
 .fab{height:60px;padding:0 22px 0 18px;border-radius:20px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;background:var(--pc);color:var(--onpc)}
-.float{position:fixed;z-index:4;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));box-shadow:0 4px 12px var(--shadow)}
+.float{position:fixed;z-index:4;right:16px;bottom:104px;box-shadow:0 4px 12px var(--shadow)}
 nav .fab{display:none}
 
 .bar{min-height:64px;margin:-16px -8px 0;display:flex;align-items:center;gap:4px}
@@ -86,7 +87,7 @@ nav .fab{display:none}
 .picked{position:sticky;z-index:4;top:8px;min-height:64px;margin:-8px -8px 14px;padding:0 4px;border-radius:32px;display:flex;align-items:center;gap:4px;background:var(--pc);color:var(--onpc)}
 .picked b{flex:1;font-size:20px}
 .picked .btn.text{color:inherit}
-.deed{position:fixed;z-index:6;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));padding:8px;border-radius:32px;display:flex;gap:4px;background:var(--inv);color:var(--oninv);box-shadow:0 6px 18px var(--shadow)}
+.deed{position:fixed;z-index:6;left:12px;right:12px;bottom:16px;padding:8px;border-radius:32px;display:flex;gap:4px;background:var(--inv);color:var(--oninv);box-shadow:0 6px 18px var(--shadow)}
 .deed button{flex:1;min-height:60px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:600}
 .deed .bad{color:var(--inverr)}
 
@@ -161,7 +162,7 @@ progress.thick::-webkit-progress-bar{background:var(--track)}
 .up.have .a,.up.have .btn.text{color:inherit}
 .up .ask{margin-top:10px;display:flex;justify-content:flex-end;gap:8px}
 .ok{width:32px;height:32px;margin-right:8px;flex:none;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--pri);color:var(--onpri)}
-.foot{position:fixed;z-index:6;left:0;right:0;bottom:0;padding:12px 16px max(16px,env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg)}
+.foot{position:fixed;z-index:6;left:0;right:0;bottom:0;padding:12px 16px 16px;display:flex;gap:8px;background:var(--bg)}
 .foot .btn{flex:1}
 #uploads{display:none}
 

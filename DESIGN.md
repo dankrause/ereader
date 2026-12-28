@@ -158,6 +158,7 @@ It runs on phones and computers, so none of the e-ink rules apply. Dan asked for
 - Buttons are fully round, surfaces 20 to 28 px, covers 10 to 18. Shadows only on what floats.
 - From 840 px the menu is at the side, books are a table, and details stand beside the list.
 - No animation, so the page stays small for the Nook to send.
+- What sits at the bottom keeps a fixed 16 px below it **(tested)**. Phones change their safe area while you scroll, and the icons slid up with it.
 - Dialogs, toasts and scrolling are fine here. Deleting asks first, and says it can’t be undone.
 - Same words as the launcher for the same things: shelf, tag, finished.
 
@@ -173,7 +174,7 @@ On the web page: at least 4.5 to 1, and targets of 48 px.
 
 ## Checking it
 
-`GuidelinesTest` **(tested)** checks sizes, grays, popups, scrolling, animation, apostrophes and the web page's tokens.
+`GuidelinesTest` **(tested)** checks sizes, grays, popups, scrolling, animation, apostrophes, and the web page's tokens and bottom bars.
 Ghosting shows only on the real Nook.
 
 ## Checklist for a new screen
