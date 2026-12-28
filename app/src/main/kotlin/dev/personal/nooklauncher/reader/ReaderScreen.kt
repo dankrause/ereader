@@ -655,7 +655,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
                 head.addView(host.label(entries.firstOrNull()?.sound?.let { if (it.isEmpty()) "" else "/$it/" }.orEmpty(), Type.LABEL, color = GREY), weight().margins(host, left = 10f))
                 head.addView(host.link("Cancel") { closeOver() }, host.size(-2f, TARGET))
                 addView(head, host.size(-1f, TARGET))
-                if (entries.isEmpty()) addText("This word isn’t in the dictionary.", Type.TEXT, 6f)
+                if (entries.isEmpty()) addText("This word isn’t in the dictionary.", Type.MEDIUM, 6f)
                 meanings(entries)
                 actions(range)
             }
@@ -669,11 +669,11 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
             if (room <= 0) break
             val others = entries.size - i - 1
             val count = minOf(entry.senses.size, maxOf(1, room - others))
-            addText(if (entry.word == entries[0].word) entry.kind else "${entry.word}, ${entry.kind}", Type.SMALL, 6f, GREY)
+            addText(if (entry.word == entries[0].word) entry.kind else "${entry.word}, ${entry.kind}", Type.TEXT, 6f, GREY)
             entry.senses.take(count).forEachIndexed { k, sense ->
-                addText((if (entry.senses.size > 1) "${k + 1}. " else "") + sense.meaning, Type.TEXT, 2f, lines = 2)
-                if (k == 0 && sense.example.isNotEmpty()) addText("“${sense.example}”", Type.SMALL, 2f, GREY, 2)
-                if (k == 0 && sense.similar.isNotEmpty()) addText("Similar: ${sense.similar}", Type.SMALL, 2f, GREY)
+                addText((if (entry.senses.size > 1) "${k + 1}. " else "") + sense.meaning, Type.MEDIUM, 2f, lines = 3)
+                if (k == 0 && sense.example.isNotEmpty()) addText("“${sense.example}”", Type.TEXT, 2f, GREY, 2)
+                if (k == 0 && sense.similar.isNotEmpty()) addText("Similar: ${sense.similar}", Type.TEXT, 2f, GREY)
             }
             room -= count
         }
