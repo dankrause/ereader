@@ -33,7 +33,7 @@ We follow Android’s separation of screens from data, one owner for each piece 
 | online | Clubs with an account: Online (exchanging, files, what waits to be sent), Account, Service (the requests), Clubs (what the service says about a club), State (what this Nook keeps), ClubText (wording), and its screens |
 | updates | Updates (looking, fetching, installing), Release (what update.json says), and its screen |
 | `settings` | Settings screens, `Clock`, `StockBar` |
-| `pages` | What screens are built from: `Screen`, `Page`, `Lists`, `Fields`, `TextScreen`, `Toolbar` |
+| `pages` | What screens are built from: `Screen`, `Page`, `Lists`, `Fields`, `TextScreen`, `Toolbar`, `Spread` (its spacing) |
 | `system` | Services without a feature of their own: `Http`, `Root`, `Awake`, `WhileUsed`, `Connection`, `Hash` |
 
 In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick settings) and `device` (e-ink, frontlight, lock screen, names of the stock parts).
