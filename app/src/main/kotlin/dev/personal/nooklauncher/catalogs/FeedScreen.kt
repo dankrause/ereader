@@ -47,6 +47,8 @@ open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: 
     private val title = feed.title.takeIf { it.isNotEmpty() && '_' !in it } ?: name
     private val search = feed.search
     private var next = feed.next
+    /** Null for what isn't a page of a catalog, such as the shelf of a club. */
+    private val follow = if (feed.url.isEmpty() || Net.isInside(catalog.url)) null else Following.begin(feed, name, catalog)
     private var fetching = false
     /** The reader wants the page that is still being fetched. */
     private var waiting = false
@@ -120,7 +122,11 @@ open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: 
         all.layoutParams = host.size(66f, TARGET).margins(host, left = 13f, top = 7f)
         // Only where there are books at all.
         val getAll = if (entries.none { canGet(it) }) emptyArray() else arrayOf<View>(all)
-        screen.addView(host.header(title, { host.back() }, *getAll, *find))
+        val isFollowed = follow != null && Follows.find(follow.address) != null
+        val following = if (follow == null) emptyArray() else arrayOf<View>(host.link(if (isFollowed) "Following ›" else "Follow ›") {
+            host.open(FollowScreen(host, Follows.find(follow.address) ?: follow))
+        })
+        screen.addView(host.header(title, { host.back() }, *getAll, *following, *find))
         screen.addView(statusLine(), host.size(-1f, SUBTITLE))
         above()?.let { screen.addView(it, host.size(-1f, TARGET).margins(host, top = 4f)) }
         list = FrameLayout(host)

@@ -42,6 +42,9 @@ abstract class Screen(protected val host: MainActivity) {
     /** Something changed in the lists of feeds and articles. */
     open fun onFeeds() = Unit
 
+    /** Something changed on the pages of catalogs you follow. */
+    open fun onFollows() = Unit
+
     /** The launcher came back to the front, or the Nook woke up. The view is still the one from before. */
     open fun onReturn() = Unit
 

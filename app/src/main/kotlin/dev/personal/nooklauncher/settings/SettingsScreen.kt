@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.personal.nooklauncher.MainActivity
 import dev.personal.nooklauncher.catalogs.Catalogs
+import dev.personal.nooklauncher.catalogs.Follows
 import dev.personal.nooklauncher.system.online
 import dev.personal.nooklauncher.system.wifiIsOn
 import dev.personal.nooklauncher.club.Club
@@ -168,7 +169,7 @@ class SettingsScreen(host: MainActivity) : SettingsPage(host) {
             list(
                 Line("Reading", { Words.reading(prefs.textFont, prefs.textSize, prefs.textLines) }) { ReadingScreen(host) },
                 Line("Home and Library", { Words.library(prefs.filter, prefs.sort) }) { HomeOptionsScreen(host) },
-                Line("Catalogs", { Words.count(Catalogs(host).all().size, "catalog") }) { CatalogOptionsScreen(host) },
+                Line("Catalogs", { Words.catalogs(Catalogs(host).all().size, Follows.all.size) }) { CatalogOptionsScreen(host) },
                 Line("Wikipedia", { Words.wikipedia(prefs.wikiKeep) }) { WikipediaOptionsScreen(host) },
                 Line("Feeds", { Words.feeds(Feeds.shelf.feeds.size, prefs.feedsWhen) }) { FeedOptionsScreen(host) },
                 Line("Book club", { "Others see “${Club.name}”" }) { ClubOptionsScreen(host) }

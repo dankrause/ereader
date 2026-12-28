@@ -37,7 +37,7 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 | Library | Books, Authors, Series, Shelves and Tags, with filters, sorting and search. A grid of 8 books or a list of 5. Tap a cover to read, a title for details |
 | Book details | Read, Finished, shelves and tags, your note, the description, annotations, reading together, removing |
 | Reader | A page of the book. A tap in the middle shows contents, annotations, find, font and size, jumps and the light |
-| Catalogs | Free books from OPDS catalogs, with search, “Get”, and “Get all” for a page |
+| Catalogs | Free books from OPDS catalogs, with search, “Get”, and “Get all” for a page. Below them the pages and searches you follow, with how many new books each has |
 | Wikipedia | A search, and the articles you read or saved. An article also opens from the panel in a book |
 | Article | A page of a Wikipedia article, with the same controls as a book, and Contents, Facts and Pictures |
 | Feeds | New articles of all the websites you follow (RSS and Atom), the feeds one by one, and what you saved. A dot on its button means new articles, if you want it to look by itself |
@@ -62,6 +62,9 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 - Downloads run one at a time into `NOOK/My Files` and never overwrite. A broken one is tried 4 times and goes on where it stopped; without Wi-Fi it waits up to a minute.
 - Below its name, a catalog shows what it says about itself, once you have opened it. Most say nothing, and then their site shows.
 - Lines that lead to no catalog are left out before the page shows. Links to other websites are asked with `HEAD` for their MIME type, up to 6 at once; those to the catalog’s own server are believed, or every book would cost a request.
+- Any page of a catalog can be followed, also a search. `Follows` looks when you open Catalogs, at most once a day, or only when you ask; never while the launcher is away. New books are downloaded, up to the number you chose, and go on a shelf; the others wait in the list. A page without books only tells when a new page appears on it.
+- “New” means that a book wasn’t there the last time, because catalogs give no dates one could trust. What was seen is remembered, so a book you delete doesn’t come back. Where a catalog can sort by newest, that order is followed, and the look ends at the first known book. Otherwise the first 100 books are compared, or 10 pages.
+- What you follow is in `follows.json` in the launcher’s private files. The backup has what you chose, but not what was seen, so after restoring, the first look only remembers what is there.
 - Books you already have can be left out of lists and searches. Books you get stay in the list until you open it again.
 - Catalog passwords are kept unencrypted in the launcher’s private settings, and go only to the catalog’s own server.
 
@@ -217,8 +220,8 @@ The mailbox is part of the function in `service/`, at the same address as the cl
 
 `Nook Launcher/Notes and marks.json` on the storage is written after each change. It holds what can’t be rebuilt: notes, marks, shelves, tags and what the reader keeps. A launcher that starts without data reads it back once.
 
-- “Settings and feeds too” adds the settings, catalogs and feeds. It is off at first. The file lies open on the storage, so only the settings named in `SettingsCopy` go in, and catalogs without their logins. Accounts, members and keys never do.
-- Settings come back only by hand, with “Restore from the backup”. Until then a new launcher keeps what it found in the file. Restoring adds the notes, catalogs and feeds that are missing, and takes the settings of the file.
+- “Settings and feeds too” adds the settings, catalogs, the pages you follow in them, and feeds. It is off at first. The file lies open on the storage, so only the settings named in `SettingsCopy` go in, and catalogs without their logins. Accounts, members and keys never do.
+- Settings come back only by hand, with “Restore from the backup”. Until then a new launcher keeps what it found in the file. Restoring adds the notes, catalogs, followed pages and feeds that are missing, and takes the settings of the file.
 - Saved articles are not in it.
 
 ## Updates
@@ -276,6 +279,7 @@ Ideas with no code, and what still has to be tried. What gets built moves up int
 - [ ] Sharing nearby and reading together between two real Nooks. So far one Nook and an emulator.
 - [ ] Battery use over days of reading, and with Book club members connected. Since 2.1 the Book club also goes on while you read. The night before 1.0 measured only a sleeping Nook.
 - [ ] A catalog with a login, and a real Calibre server.
+- [ ] Following pages of catalogs, and leaving out links that lead to none: tried in an emulator with the four built-in catalogs on 2026-12-28, not yet on the Nook.
 - [ ] `tools/remove-bar.sh`, the way back to the stock status bar.
 - [ ] The web page in browsers other than Chrome.
 - [ ] Feeds on a real Nook: speed, memory with long pages, ghosting. So far an emulator with real websites.

@@ -10,6 +10,7 @@ import android.util.Log
 import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.BookStore
 import dev.personal.nooklauncher.books.Epub
+import dev.personal.nooklauncher.books.bookKey
 import dev.personal.nooklauncher.books.fileName
 import dev.personal.nooklauncher.books.freeFile
 import dev.personal.nooklauncher.system.Awake
@@ -27,8 +28,12 @@ import java.util.concurrent.Executors
  */
 class Download(
     @Volatile var offer: Offer?, val page: String?, val title: String, @Volatile var author: String, val catalog: Catalog,
-    var library: List<Book>, val group: Int
+    var library: List<Book>, val group: Int,
+    /** Told on the main thread with the key of the book once it is here, empty if you had it, or with null when it was cancelled. */
+    val ended: ((String?) -> Unit)? = null
 ) {
+    /** What the library will know it by, unless it was there already. */
+    @Volatile var key: String? = null
     /** It turned out to be in the library. */
     @Volatile var already = false
     @Volatile var percent = -1
@@ -92,18 +97,18 @@ class Downloads private constructor(private val context: Context) {
     }
 
     /** The best file of each; for a book whose files are one page further on, that page is read first. */
-    fun startAll(entries: List<Entry>, catalog: Catalog) {
+    fun startAll(entries: List<Entry>, catalog: Catalog, ended: ((Entry, String?) -> Unit)? = null) {
         group++
-        for (entry in entries) add(entry, if (entry.offers.isEmpty()) null else bestOffer(entry), catalog)
+        for (entry in entries) add(entry, if (entry.offers.isEmpty()) null else bestOffer(entry), catalog, ended?.let { tell -> { book: String? -> tell(entry, book) } })
         listener?.invoke()
     }
 
-    private fun add(entry: Entry, offer: Offer?, catalog: Catalog) {
+    private fun add(entry: Entry, offer: Offer?, catalog: Catalog, ended: ((String?) -> Unit)? = null) {
         gaveUp = false
         val keys = entry.offers.map { it.url } + listOfNotNull(entry.page)
         if (offer != null && all[offer.url]?.running == true) return
         if (offer == null && of(entry)?.running == true) return
-        val download = Download(offer, entry.page, entry.title, entry.by, catalog, BookStore.get(context).books, group)
+        val download = Download(offer, entry.page, entry.title, entry.by, catalog, BookStore.get(context).books, group, ended)
         // Other editions of this book no longer decide what its button says.
         keys.forEach { if (all[it]?.running != true) all.remove(it) }
         all[offer?.url ?: entry.page!!] = download
@@ -122,6 +127,7 @@ class Downloads private constructor(private val context: Context) {
 
     private fun drop(download: Download) {
         download.cancelled = true
+        if (download.running) download.ended?.invoke(null)
         all.values.removeAll { it === download }
     }
 
@@ -147,6 +153,7 @@ class Downloads private constructor(private val context: Context) {
             download.library = emptyList()
             awake.release()
         }
+        if (download.path != null) main.post { if (!download.cancelled) download.ended?.invoke(download.key.orEmpty()) }
         changed()
     }
 
@@ -224,6 +231,7 @@ class Downloads private constructor(private val context: Context) {
             throw Problem("The server sent something that isn’t an EPUB.")
         }
         val target = freeFile(File(Environment.getExternalStorageDirectory(), "NOOK/My Files").apply { mkdirs() }, name(download))
+        download.key = bookKey(book)
         // The date it was added, which decides its place under "Recent".
         part.setLastModified(System.currentTimeMillis())
         if (!part.renameTo(target)) throw Problem("The book couldn’t be saved.")

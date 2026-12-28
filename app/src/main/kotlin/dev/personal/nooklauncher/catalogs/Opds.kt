@@ -50,7 +50,9 @@ class Entry(
     val inList: String = "",
     /** What the member of the book club who has this book wrote about it, and the heading for that. */
     val note: String = "",
-    val noteTitle: String = ""
+    val noteTitle: String = "",
+    /** By its English name, or empty. */
+    val language: String = ""
 ) {
     val isBook get() = offers.isNotEmpty() || others.isNotEmpty()
 
@@ -64,9 +66,11 @@ class Entry(
 class Feed(
     val url: String, val title: String, val entries: List<Entry>, val next: String?, val search: Search?,
     /** What it says about itself, on one line. Few do. */
-    val about: String = ""
+    val about: String = "",
+    /** The same list with the newest books first, when the catalog offers that. */
+    val newest: String? = null
 ) {
-    fun with(entries: List<Entry>) = Feed(url, title, entries, next, search, about)
+    fun with(entries: List<Entry>) = Feed(url, title, entries, next, search, about, newest)
 
     /** Some catalogs give each book a page of its own, with an entry for each edition. */
     fun singleBook(): Entry? {
@@ -87,6 +91,8 @@ class Search(val template: String?, val description: String?)
 /** Reads OPDS 1.2 (Atom) and 2.0 (JSON) catalogs. Everything here waits for the network, so not on the main thread. */
 object Opds {
     private const val MAX_PAGE = 12_000_000L
+    private const val SORT_NEW = "http://opds-spec.org/sort/new"
+    private const val FACET = "http://opds-spec.org/facet"
     private const val EPUB = "application/epub+zip"
     /** More letters than one line can show. */
     private const val MOST_ABOUT = 200
@@ -249,6 +255,7 @@ object Opds {
         var title = ""
         var about = ""
         var next: String? = null
+        var newest: String? = null
         var template: String? = null
         var description: String? = null
         val entries = ArrayList<Entry>()
@@ -262,6 +269,8 @@ object Opds {
                 "author" -> p.inside()
                 "link" -> when (p.attribute("rel")) {
                     "next" -> next = p.link(url)?.url
+                    SORT_NEW -> newest = p.link(url)?.url
+                    FACET -> p.link(url)?.let { if (Following.isNewest(it.title)) newest = it.url }
                     "search" -> {
                         val href = p.attribute("href").orEmpty()
                         // Not resolved the usual way, which would escape the braces.
@@ -272,7 +281,7 @@ object Opds {
             }
         }
         val search = if (template != null || description != null) Search(template, description) else null
-        return Feed(url, title, entries, next.takeIf { it != url }, search, about)
+        return Feed(url, title, entries, next.takeIf { it != url }, search, about, newest)
     }
 
     private fun entry(p: XmlPullParser, base: String): Entry {
@@ -330,7 +339,7 @@ object Opds {
         return Entry(
             title.ifEmpty { "Untitled" }, authors, text, if (files.isEmpty()) page?.url ?: full else null,
             offers(files), others(files), picture(pictures, false), picture(pictures, true), series,
-            details(publisher, year, language), subjects.distinct().joinToString(", "), ids, full
+            details(publisher, year, language), subjects.distinct().joinToString(", "), ids, full, language = languages(language.split(","))
         )
     }
 
@@ -378,7 +387,9 @@ object Opds {
     }
 
     private fun details(publisher: String, year: String, language: String) =
-        listOf(publisher, year, language.split(",").joinToString(", ") { languageName(it.trim()) }).filter { it.isNotBlank() }.joinToString(" · ")
+        listOf(publisher, year, languages(language.split(","))).filter { it.isNotBlank() }.joinToString(" · ")
+
+    private fun languages(codes: List<String>) = codes.map { languageName(it.trim()) }.filter { it.isNotBlank() }.joinToString(", ")
 
     /** "Carroll, Lewis" becomes "Lewis Carroll". Anything less clear stays as it is. */
     private fun plainName(name: String): String {
@@ -446,8 +457,10 @@ object Opds {
         val search = own.firstOrNull { it.rel == "search" && "{" in it.url }?.let {
             Search(if ("://" in it.url) it.url else origin(url) + "/" + it.url.trimStart('/'), null)
         }
-        return Feed(url, info?.text("title").orEmpty(), entries, own.firstOrNull { it.rel == "next" }?.url.takeIf { it != url }, search, about(info))
+        return Feed(url, info?.text("title").orEmpty(), entries, own.firstOrNull { it.rel == "next" }?.url.takeIf { it != url }, search, about(info), newest(o, url))
     }
+
+    private fun newest(o: JSONObject, base: String) = (links(o, base).filter { it.rel == SORT_NEW } + o.objects("facets").flatMap { links(it, base) }.filter { Following.isNewest(it.title) }).firstOrNull()?.url
 
     private fun about(info: JSONObject?) = info?.let { line(Epub.plainText(it.text("description").ifBlank { it.text("subtitle") })) }.orEmpty()
 
@@ -472,7 +485,8 @@ object Opds {
             images.firstOrNull(), images.lastOrNull(),
             names(series).firstOrNull()?.let { if (place.isEmpty()) it else "$it #$place" }.orEmpty(),
             details(names(info.opt("publisher")).firstOrNull().orEmpty(), info.text("published").take(4), names(info.opt("language")).joinToString(", ")),
-            names(info.opt("subject")).distinct().joinToString(", "), listOf(info.text("identifier")).filter { it.isNotEmpty() }, full
+            names(info.opt("subject")).distinct().joinToString(", "), listOf(info.text("identifier")).filter { it.isNotEmpty() }, full,
+            language = languages(names(info.opt("language")))
         )
     }
 

@@ -60,7 +60,7 @@ class SearchScreen(host: MainActivity, private val catalog: Catalog, private val
     private fun show(feed: Feed, title: String) = if (feed.entries.isEmpty()) {
         say("Nothing found for $title.")
         Unit
-    } else host.open(FeedScreen(host, catalog, Feed(feed.url, title, feed.entries, feed.next, null), title))
+    } else host.open(FeedScreen(host, catalog, Feed(feed.url, title, feed.entries, feed.next, null, newest = feed.newest), title))
 
     override fun onLeave() {
         super.onLeave()

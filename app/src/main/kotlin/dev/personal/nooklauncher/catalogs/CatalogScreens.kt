@@ -6,8 +6,10 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import dev.personal.nooklauncher.MainActivity
+import dev.personal.nooklauncher.pages.ListRow
 import dev.personal.nooklauncher.pages.SUBTITLE
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.Tool
@@ -18,12 +20,15 @@ import dev.personal.nooklauncher.pages.dots
 import dev.personal.nooklauncher.pages.field
 import dev.personal.nooklauncher.pages.header
 import dev.personal.nooklauncher.pages.hideKeyboard
+import dev.personal.nooklauncher.pages.intoPages
 import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.page
+import dev.personal.nooklauncher.pages.scriptSection
 import dev.personal.nooklauncher.pages.showKeyboard
 import dev.personal.nooklauncher.settings.CatalogOptionsScreen
 import dev.personal.nooklauncher.ui.ACTION
 import dev.personal.nooklauncher.ui.GREY
+import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.PagerBar
 import dev.personal.nooklauncher.ui.Type
 import dev.personal.nooklauncher.ui.column
@@ -32,7 +37,6 @@ import dev.personal.nooklauncher.ui.label
 import dev.personal.nooklauncher.ui.link
 import dev.personal.nooklauncher.ui.margins
 import dev.personal.nooklauncher.ui.nextUpdate
-import dev.personal.nooklauncher.ui.pageCount
 import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.rule
 import dev.personal.nooklauncher.ui.size
@@ -119,10 +123,12 @@ val Catalog.tool get() = if (Net.isInside(url)) Tool.CLUB else Tool.CATALOGS
 /** Your catalogs. Tap one to open it, "•••" to change it. */
 class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
     private var page = 0
+    private var pages: List<List<ListRow>> = emptyList()
+    private var shown = ""
     private lateinit var list: FrameLayout
     private lateinit var pager: PagerBar
 
-    override fun quiet() = downloads.summary()
+    override fun quiet() = if (Follows.isLooking) "Looking for new books…" else downloads.summary()
 
     init {
         // Reading the root certificates takes a while; done now, the first catalog opens sooner.
@@ -130,6 +136,7 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
     }
 
     override fun build(): View {
+        Follows.opened()
         val screen = host.page()
         screen.addView(host.header("Catalogs", null, host.link("Settings ›") { host.open(CatalogOptionsScreen(host, tool)) }, host.link("Add ›") { host.open(CatalogEditScreen(host, null)) }))
         screen.addView(statusLine(), host.size(-1f, SUBTITLE))
@@ -140,27 +147,56 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
         return screen
     }
 
+    private fun state() = Follows.all.joinToString("|") { "${it.name} ${it.news} ${host.aboutFollow(it)}" }
+
     private fun draw() {
-        val catalogs = Catalogs(host)
-        val all = catalogs.all()
-        val pages = pageCount(all.size, ROWS)
-        page = page.coerceIn(0, pages - 1)
+        shown = state()
+        val rows = rows()
+        pages = rows.intoPages(ROOM)
+        page = page.coerceIn(0, maxOf(0, pages.size - 1))
         val column = host.column()
-        all.drop(page * ROWS).take(ROWS).forEachIndexed { i, catalog ->
+        pages.getOrNull(page)?.forEachIndexed { i, row ->
             if (i > 0) column.addView(host.rule())
-            val line = host.row()
-            val names = host.column()
-            names.addView(host.label(catalog.name, Type.ROW, bold = true))
-            names.addText(catalogs.about(catalog), Type.SMALL, 4f, GREY)
-            line.addView(names, weight())
-            line.addView(host.dots { host.open(CatalogEditScreen(host, catalog)) })
-            line.setOnClickListener { enter(catalog) }
-            column.addView(line, host.size(-1f, 58f))
+            column.addView(row.view(), host.size(-1f, row.height - 1f))
         }
-        if (all.isEmpty()) column.addView(host.label("No catalogs yet. “Add” takes the address of any OPDS catalog.", Type.TEXT), host.size(-1f, 40f))
+        if (Catalogs(host).all().isEmpty()) column.addView(host.label("No catalogs yet. “Add” takes the address of any OPDS catalog.", Type.TEXT), 0, host.size(-1f, 40f))
         list.removeAllViews()
         list.addView(column)
-        pager.nextUpdate { pager.show(page, pages) }
+        pager.nextUpdate { pager.show(page, maxOf(1, pages.size)) }
+    }
+
+    /** The catalogs, and below them the pages you follow. */
+    private fun rows(): List<ListRow> {
+        val catalogs = Catalogs(host)
+        val out = ArrayList<ListRow>()
+        for (catalog in catalogs.all()) out.add(ListRow(ROW) {
+            line(catalog.name, catalogs.about(catalog), "", { host.open(CatalogEditScreen(host, catalog)) }) { enter(catalog) }
+        })
+        Follows.all.forEachIndexed { i, follow ->
+            val view = {
+                line(follow.name, host.aboutFollow(follow), if (follow.news > 0) "${follow.news} new" else "", { host.open(FollowScreen(host, follow)) }) { host.open(FollowedScreen(host, follow.address)) }
+            }
+            // The heading and the first one are one row, so that no page ends with a heading.
+            out.add(if (i > 0) ListRow(ROW, view) else ListRow(ROW + HEADING) {
+                host.column().apply {
+                    addView(host.scriptSection("Lists you follow", host.link("Look now") { Follows.look() }), host.size(-1f, HEADING - 8f).margins(host, top = 8f))
+                    addView(view(), LinearLayout.LayoutParams(MATCH, 0, 1f))
+                }
+            })
+        }
+        return out
+    }
+
+    private fun line(name: String, about: String, end: String, change: () -> Unit, open: () -> Unit): View {
+        val line = host.row()
+        val names = host.column()
+        names.addView(host.label(name, Type.ROW, bold = true))
+        names.addText(about, Type.SMALL, 4f, GREY)
+        line.addView(names, weight())
+        if (end.isNotEmpty()) line.addView(host.label(end, Type.LABEL, bold = true), host.size(-2f, -2f).margins(host, left = 12f))
+        line.addView(host.dots(change))
+        line.setOnClickListener { open() }
+        return line
     }
 
     private fun enter(catalog: Catalog) =
@@ -170,13 +206,23 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
         }
 
     override fun turn(direction: Int) {
-        if (page + direction !in 0 until pageCount(Catalogs(host).all().size, ROWS)) return
+        if (page + direction !in pages.indices) return
         page += direction
         host.change(list) { draw() }
     }
 
+    override fun onFollows() {
+        quietAgain()
+        if (::list.isInitialized && state() != shown) host.change(list) { draw() }
+    }
+
+    override fun onReturn() = Follows.opened()
+
     private companion object {
-        const val ROWS = 8
+        // In dp, with the line below each. Eight catalogs fit.
+        const val ROOM = 502f
+        const val ROW = 59f
+        const val HEADING = 48f
     }
 }
 
@@ -228,6 +274,7 @@ class CatalogEditScreen(host: MainActivity, private val old: Catalog?, override 
             return
         }
         val title = name.text.toString().trim().ifEmpty { server }
+        old?.let { Follows.moved(it.url, address) }
         // Not trimmed: a password may end in a space.
         Catalogs(host).replace(old, Catalog(title, address, user.text.toString().trim(), password.text.toString()))
         host.back()

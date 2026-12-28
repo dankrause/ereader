@@ -22,6 +22,7 @@ import dev.personal.nooklauncher.books.LibraryScreen
 import dev.personal.nooklauncher.books.current
 import dev.personal.nooklauncher.catalogs.CatalogsScreen
 import dev.personal.nooklauncher.catalogs.Downloads
+import dev.personal.nooklauncher.catalogs.Follows
 import dev.personal.nooklauncher.catalogs.Net
 import dev.personal.nooklauncher.club.Club
 import dev.personal.nooklauncher.club.ClubScreen
@@ -80,6 +81,7 @@ class MainActivity : Activity() {
         Club.prepare(this)
         Updates.prepare(this)
         Feeds.prepare(this)
+        Follows.prepare(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.setWindowAnimations(0)
         window.setBackgroundDrawable(ColorDrawable(WHITE))
@@ -151,6 +153,7 @@ class MainActivity : Activity() {
         Club.listener = { onClub() }
         Updates.listener = { onUpdates() }
         Feeds.listener = { onFeeds() }
+        Follows.listener = { if (pageIsUp()) stack.last().onFollows() }
         Club.pageOpen = stack.last().tool == Tool.CLUB
         Feeds.isPageOpen = stack.last().tool == Tool.FEEDS
         // Catches up on what changed while the launcher was in the background or the Nook asleep.
@@ -158,6 +161,7 @@ class MainActivity : Activity() {
         if (pageIsUp()) {
             stack.last().onDownloads()
             stack.last().onWeb()
+            stack.last().onFollows()
             stack.last().onReturn()
         }
         onClub()
@@ -178,6 +182,7 @@ class MainActivity : Activity() {
         Club.listener = null
         Updates.listener = null
         Feeds.listener = null
+        Follows.listener = null
         Club.pageOpen = false
         Feeds.isPageOpen = false
         pausedAt = SystemClock.uptimeMillis()

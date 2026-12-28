@@ -55,6 +55,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean("showOwned", true)
         set(v) = store.edit().putBoolean("showOwned", v).apply()
 
+    /** When to look for new books on the pages you follow: 0 when Catalogs is opened, 1 only by hand. [dev.personal.nooklauncher.catalogs.Follows] owns this. */
+    var followsWhen: Int
+        get() = store.getInt("followsWhen", 0)
+        set(v) = store.edit().putInt("followsWhen", v).apply()
+
     /** The book club: the random number that stands for this Nook, and the name others see. */
     var clubId: String?
         get() = store.getString("clubId", null)

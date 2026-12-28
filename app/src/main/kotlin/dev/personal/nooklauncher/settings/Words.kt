@@ -31,6 +31,8 @@ object Words {
 
     fun library(filter: Filter, sort: Sort) = "Opens on ${filter.label}, by ${if (sort == Sort.RECENT) "last read" else sort.label.lowercase()}"
 
+    fun catalogs(count: Int, followed: Int) = count(count, "catalog") + if (followed == 0) "" else ", follows " + count(followed, "list")
+
     fun wikipedia(kept: Int) = "Keeps " + if (kept == 0) "only what you saved" else "the last $kept"
 
     fun feeds(count: Int, whenToLook: Int) =
