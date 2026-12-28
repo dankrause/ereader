@@ -76,7 +76,9 @@ Books look much as in the Nook’s own reader: the book’s sizes, indents, marg
 - A tap on the outer 30% at either side turns the page, and a tap in the middle shows the controls. Holding a word for 450 ms selects it.
 - After a jump, a way back to the page you came from stays for 10 page turns.
 - **Page numbers agree with the Nook’s reader.** Each file of a book counts its compressed size divided by 1,024, rounded up.
-- **Contents** show the page of every chapter. A place at the start of a chapter is recognized without reading the chapter, which keeps long books quick.
+- **Contents** show the page of every chapter. A place at the start of a chapter is recognized without reading its text, which keeps long books quick.
+- The contents are worked out while you read, the first time a book is open: after the page is shown, one file of the book at a time, so that a tap goes first. That pauses when you leave the page or the Nook sleeps. A book whose own contents have only one line gets them from the headings in its text.
+- They are kept in the launcher’s cache, a small file for each book. They are made again when the book’s file changed, after every installation of the launcher, and when Android cleared the cache. Those of removed books go with the next scan of the library.
 - **Dictionary:** Open English WordNet 2025, packed by `tools/dictionary.py`. Words you look up are kept with their sentence.
 - **Hyphenation** uses the TeX patterns, for English only.
 - Fonts are packed by `tools/fonts.py`. Licenses are in `app/src/main/assets/reader/Licences.txt`.

@@ -45,7 +45,8 @@ class Hit(val place: Place, val page: Int, val before: String, val words: String
 
 /**
  * The book being read, on a thread of its own: opens it, lays out pages, gets the next one ready while you read, and
- * searches. Results arrive on the main thread. Nothing runs between two taps, apart from getting the next page ready.
+ * searches. Results arrive on the main thread. Nothing runs between two taps, apart from getting the next page ready and,
+ * the first time a book is open, working out its contents.
  */
 class OpenBook(private val context: Context, private val path: String, private val isEnglish: Boolean) {
     private val main = Handler(Looper.getMainLooper())
@@ -57,6 +58,7 @@ class OpenBook(private val context: Context, private val path: String, private v
         }, "reader")
     }
     @Volatile private var closed = false
+    @Volatile private var resting = false
     /** Counts the searches, so that a newer one ends the one before. */
     @Volatile private var search = 0
 
@@ -72,11 +74,21 @@ class OpenBook(private val context: Context, private val path: String, private v
     /** Finding where the page before begins takes several tries, so it is worth keeping. */
     private var behind: Sheet? = null
     private var contents: List<Heading> = emptyList()
-    private var looked = false
-    /** The contents with page numbers, once they have been asked for. */
-    private var lines: List<Line>? = null
-    /** Counts what you ask for, so that slower work can stop for it. */
-    @Volatile private var reads = 0
+    /** The contents with page numbers, once they are worked out. */
+    private var lines: List<ContentsLine>? = null
+    private var builder: ContentsBuilder? = null
+    /** Who waits for [lines]. */
+    private var asked: ((List<ContentsLine>) -> Unit)? = null
+    /** The next step of [build] is on its way. */
+    private var building = false
+    private var broken = false
+    /** A page has been shown. The contents wait for that. */
+    private var shown = false
+    private val saved = SavedContents(SavedContents.folder(context.cacheDir))
+    /** Of the book's file as it was when it was opened. */
+    private var name = ""
+    /** Changes with every installation. */
+    private val version by lazy { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }
     /** The patterns are for English; other languages do without. */
     private val hyphens by lazy {
         if (isEnglish) context.assets.open("reader/hyphens.txt").bufferedReader().useLines { Hyphens(it) } else Hyphens(emptySequence())
@@ -87,20 +99,26 @@ class OpenBook(private val context: Context, private val path: String, private v
 
     private fun work(task: (EpubFile) -> Unit) {
         if (closed) return
-        reads++
         worker.execute {
             if (closed) return@execute
             try {
-                task(epub ?: EpubFile(File(path)).also {
-                    epub = it
-                    contents = it.contents
-                })
+                task(epub ?: open())
             } catch (t: Throwable) {
                 // Throwable on purpose: a book too large for the memory must not end the launcher.
                 Log.e(TAG, path, t)
                 chapters.clear()
                 main.post { if (!closed) failed(t.message ?: t.javaClass.simpleName) }
             }
+        }
+    }
+
+    private fun open(): EpubFile {
+        val file = File(path)
+        name = SavedContents.name(file)
+        return EpubFile(file).also {
+            epub = it
+            contents = it.contents
+            recall(it)
         }
     }
 
@@ -172,26 +190,19 @@ class OpenBook(private val context: Context, private val path: String, private v
             if (direction > 0) {
                 if (ahead?.place != after(book, from)) ahead = next(book, from)
             } else behind = previous(book, from)
-            betterContents(book)
         }
+        shown = true
+        quietly { build() }
     }
 
-    /** Some books only name their beginning. Their chapters are looked for once, while you read the first page. */
-    private fun betterContents(book: EpubFile) {
-        if (!isPoor(book)) return
-        looked = true
-        val number = ++reads
-        val better = book.headings { closed || number != reads }
-        if (better != null) contents = better else looked = false
-    }
-
-    private fun isPoor(book: EpubFile) = book.isThin && !looked
+    /** Some books only name their beginning. Their chapters are looked for while you read the first page. */
+    private fun isPoor(book: EpubFile) = book.isThin && lines == null && builder?.headings == null
 
     private fun quietly(task: () -> Unit) = try {
         task()
     } catch (t: Throwable) {
         // Turning the page will meet it again and say so.
-        Log.w(TAG, "next page", t)
+        Log.w(TAG, "in the background", t)
         Unit
     }
 
@@ -277,24 +288,65 @@ class OpenBook(private val context: Context, private val path: String, private v
 
     // ---------- contents and links ----------
 
-    class Line(val title: String, val depth: Int, val place: Place, val page: Int)
-
-    /** The table of contents with page numbers. */
-    fun contents(then: (List<Line>) -> Unit) = work { book ->
-        if (isPoor(book)) book.headings { closed }?.let {
-            contents = it
-            looked = true
-        }
-        val inside = HashMap<Int, Chapter>()
-        answer(lines ?: contents.map { heading ->
-            // Only places in the middle of a file need its text, and then once for all of them.
-            val ch = if (heading.anchor == null || heading.chapter !in inside && book.isAtStart(heading.chapter, heading.anchor)) null else inside.getOrPut(heading.chapter) {
-                inside.clear()
-                anyChapter(book, heading.chapter)
+    /** The table of contents with page numbers. When it isn't there yet, only what is missing is worked out. */
+    fun contents(then: (List<ContentsLine>) -> Unit) {
+        resting = false
+        work {
+            val known = lines
+            if (known != null) answer(known, then) else {
+                asked = then
+                broken = false
+                build()
             }
-            val place = Place(heading.chapter, if (ch == null) 0 else at(ch, heading))
-            Line(heading.title, heading.depth, place, book.pageOf(place, ch?.text?.length ?: 1))
-        }.also { lines = it }, then)
+        }
+    }
+
+    /** Stops working on the contents, as you look at something else or the Nook goes to sleep. */
+    fun rest() {
+        resting = true
+    }
+
+    /** Goes on with the contents, once a page has been shown. */
+    fun goOn() {
+        resting = false
+        work { if (shown) build() }
+    }
+
+    /** Works on the contents, one file of the book at a time, so that a tap in between goes first. */
+    private fun build() {
+        if (closed || resting || building || broken || lines != null) return
+        building = true
+        worker.execute {
+            building = false
+            val book = epub
+            if (closed || resting || book == null) return@execute
+            try {
+                val work = builder ?: ContentsBuilder(book) { anyChapter(book, it) }.also { builder = it }
+                work.step()
+                work.headings?.let { contents = it }
+                val all = work.lines
+                if (all == null) build() else {
+                    lines = all
+                    builder = null
+                    asked?.let { answer(all, it) }
+                    asked = null
+                    quietly { saved.write(name, version, all) }
+                }
+            } catch (t: Throwable) {
+                // Not again with every page, only when you ask for the contents.
+                Log.w(TAG, "contents", t)
+                broken = true
+                if (asked != null) main.post { if (!closed) failed(t.message ?: t.javaClass.simpleName) }
+                asked = null
+            }
+        }
+    }
+
+    /** The contents from last time, if the book and the app are still the same. */
+    private fun recall(book: EpubFile) = quietly {
+        val known = saved.read(name, version)?.takeIf { all -> all.isNotEmpty() && all.all { it.place.chapter in book.chapters.indices } } ?: return@quietly
+        lines = known
+        if (book.isThin && known.size > 1) contents = known.map { Heading(it.title, it.depth, it.place.chapter, null) }
     }
 
     /** The start of the next chapter, or of this one and then the one before. */

@@ -24,7 +24,7 @@ We follow Android’s separation of screens from data, one owner for each piece 
 | --- | --- |
 | (top) | `MainActivity`: the stack of screens and all page-change drawing. `Prefs`: settings. `MainActivity` can’t move, because the status bar app and Android’s choice of home app name it |
 | `books` | The library: `BookStore` (database), `Book`, `Browse` (sorting, filters, search), `Epub`, `Covers`, `Backup`, and its screens |
-| `reader` | Our reader. Without Android: `EpubFile`, `Markup`, `Css`, `ChapterReader` (a file of the book to text), `Layout` (text to pages), `Hyphens`, `Dictionary`. With it: `OpenBook` (the book on its thread), `Faces` (fonts), `PageView`, and its screens |
+| `reader` | Our reader. Without Android: `EpubFile`, `Markup`, `Css`, `ChapterReader` (a file of the book to text), `Layout` (text to pages), `Contents`, `Hyphens`, `Dictionary`. With it: `OpenBook` (the book on its thread), `Faces` (fonts), `PageView`, and its screens |
 | `catalogs` | OPDS: `Opds` (reading), `Net` (HTTPS and logins), `Downloads`, `Catalogs`, `WebCovers`, and its screens |
 | `web` | `WebApi`, `WebAccess` (on, off, code), `Qr`, and its screen. The page itself is in `assets/web/` |
 | `club` | `Club` (on, off, who is there), `Nearby`, `Members`, `Meeting` (connecting), `Secret` and `Talk` (encryption), `ClubApi` (what a member may ask), `Shelf`, `Circles` and `Together` (reading together), `Written` (your annotations as others may see them), `Mailbox`, `Depot` and `Post` (the online mailbox), and its screens |
@@ -38,7 +38,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 
 - Put code with the feature it belongs to. Move it to `pages`, `system` or `common` when a second user appears, not before.
 - A screen ends in `Screen`. Small screens that belong together share a file ending in `Screens`. A view that one screen uses can stay beside it, in a file ending in `View`.
-- Split a file when it does two jobs. Past about 400 lines, ask whether it does. The longest are `Online` (841), `ReaderScreen` (775), `BookStore` (715), `Club` (633), `VoteScreens` (614), `ClubScreens` (603) and `TogetherScreens` (504).
+- Split a file when it does two jobs. Past about 400 lines, ask whether it does. The longest are `Online` (841), `ReaderScreen` (782), `BookStore` (722), `Club` (633), `VoteScreens` (614), `ClubScreens` (603), `OpenBook` (524) and `TogetherScreens` (504).
 
 ## Layers
 
@@ -75,7 +75,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 - Decode images at the size they are shown, and keep only what this page and the next need.
 - Stream downloads and uploads to disk. Read only the parts of an EPUB that are needed.
 - Load one page ahead at most, and keep the one before. The reader lays out one page at a time, never a whole chapter.
-- Anything slow the user might not need waits until its page opens.
+- Anything slow the user might not need waits until its page opens. The contents of a book are the exception: they are worked out once, in small steps while you read (`OpenBook.build`).
 
 ## Power
 

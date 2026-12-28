@@ -25,7 +25,7 @@ class EpubFile(file: File) : Closeable {
     val chapters: List<String>
     /** Never empty. See [isThin]. */
     val contents: List<Heading>
-    /** The book's own table of contents only says where it starts, or isn't there; [headings] is a better one. */
+    /** The book's own table of contents only says where it starts, or isn't there; [ContentsBuilder] makes a better one. */
     val isThin get() = contents.size < 2 && chapters.size > 1
     private val css = Css()
     val fonts get() = css.fonts
@@ -144,20 +144,14 @@ class EpubFile(file: File) : Closeable {
 
     // ---------- table of contents ----------
 
-    /** Made from the headings in the text. Reads the whole book, so it takes a while. Null when it was [stopped]. */
-    fun headings(stopped: () -> Boolean): List<Heading>? {
-        val found = ArrayList<Heading>()
-        for (i in chapters.indices) {
-            if (stopped()) return null
-            val ch = chapter(i, false)
-            val first = ch.blocks.indexOfFirst { it.kind == Kind.HEADING }
-            // Further down it is something else, such as a letter in the story.
-            if (first < 0 || ch.blocks[first].start > FIRST_WORDS) continue
-            val words = (first until ch.blocks.size).takeWhile { ch.blocks[it].kind == Kind.HEADING }.take(2).map { ch.text.substring(ch.blocks[it].start, ch.end(it)) }
-            val title = words.joinToString(if (words[0].endsWith('.')) " " else " · ")
-            found.add(Heading(title, 0, i, null))
-        }
-        return if (found.size < 2) contents else found
+    /** The name of a file of the book, made from the headings its text begins with. Reads that file. */
+    fun headingOf(number: Int): Heading? {
+        val ch = chapter(number, false)
+        val first = ch.blocks.indexOfFirst { it.kind == Kind.HEADING }
+        // Further down it is something else, such as a letter in the story.
+        if (first < 0 || ch.blocks[first].start > FIRST_WORDS) return null
+        val words = (first until ch.blocks.size).takeWhile { ch.blocks[it].kind == Kind.HEADING }.take(2).map { ch.text.substring(ch.blocks[it].start, ch.end(it)) }
+        return Heading(words.joinToString(if (words[0].endsWith('.')) " " else " · "), 0, number, null)
     }
 
     private fun readContents(items: List<Tag>, opf: Tags, files: Map<String, String>, name: (String) -> String): List<Heading> {

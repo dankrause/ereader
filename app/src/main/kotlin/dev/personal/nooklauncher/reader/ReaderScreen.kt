@@ -106,6 +106,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         waiting = true
         chosen = IntRange.EMPTY
         open.use(style())
+        open.goOn()
         val now = sheet
         val place = wanted
         wanted = null
@@ -258,12 +259,15 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
 
     override fun onLeave() {
         open.stopSearch()
+        open.rest()
         val now = sheet ?: return
         if (book == null || saved == now.place) return
         saved = now.place
         turnsUnsaved = 0
         store.setPlace(book, place(now))
     }
+
+    override fun onReturn() = open.goOn()
 
     override fun onClose() = open.close()
 

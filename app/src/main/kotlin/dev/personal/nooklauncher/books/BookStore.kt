@@ -12,6 +12,7 @@ import android.util.Log
 import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.device.LockScreen
 import dev.personal.nooklauncher.device.Pictures
+import dev.personal.nooklauncher.reader.SavedContents
 import org.json.JSONArray
 import java.io.File
 import java.util.concurrent.Callable
@@ -60,6 +61,8 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
     var listener: (() -> Unit)? = null
 
     private val prefs = Prefs(context)
+    /** Those the reader worked out. */
+    private val contents = SavedContents(SavedContents.folder(context.cacheDir))
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread(task, "library").apply { priority = Thread.MIN_PRIORITY }
@@ -546,6 +549,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
     fun fileMoved(book: Book, to: File): Book? {
         work {
             Covers.moved(context, book, book.copy(path = to.path))
+            contents.moved(SavedContents.name(book.path, book.size, book.added), SavedContents.name(to))
             inTransaction { it.execSQL("update or replace books set path = ? where path = ?", arrayOf(to.path, book.path)) }
             publish()
         }
@@ -579,7 +583,10 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         Log.i(TAG, "scan: ${files.size} files, ${changed.size} read, ${gone.size} gone, ${System.currentTimeMillis() - start} ms")
         publish("${own.size} books")
         LockScreen.createFolder(context)
-        if (changed.isNotEmpty() || gone.isNotEmpty()) Covers.prepareAll(context, load())
+        if (changed.isNotEmpty() || gone.isNotEmpty()) {
+            contents.keepOnly(files.map { SavedContents.name(it) }.toSet())
+            Covers.prepareAll(context, load())
+        }
     }
 
     private fun inTransaction(block: (SQLiteDatabase) -> Unit) {

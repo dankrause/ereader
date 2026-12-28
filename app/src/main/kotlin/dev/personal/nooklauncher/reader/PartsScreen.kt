@@ -54,7 +54,7 @@ private const val LINE = 17.5f
 class PartsScreen(
     host: MainActivity, private val reader: ReaderScreen, private val open: OpenBook, private val book: Book, private var tab: Int, private val here: Sheet
 ) : Screen(host) {
-    private var contents: List<OpenBook.Line>? = null
+    private var contents: List<ContentsLine>? = null
     private var sentences: List<Hit>? = null
     private var page = -1
     private val passages = PassageList(host, book, { Reached(here.number, here.page.end) }, { passage, pages -> reader.goTo(Place(passage.chapter, passage.from), pages) }) {
@@ -101,6 +101,10 @@ class PartsScreen(
         if (tab == this.tab && host.shows(this)) host.change(area) { draw() }
     }
 
+    override fun onLeave() = open.rest()
+
+    override fun onReturn() = load()
+
     private fun go(chapter: Int, at: Int) = reader.goTo(Place(chapter, at))
 
     // ---------- rows ----------
@@ -118,11 +122,11 @@ class PartsScreen(
     }
 
     /** The line of the contents you are in. */
-    private fun current(all: List<OpenBook.Line>) = all.indexOfLast { it.place.chapter < here.number || it.place.chapter == here.number && it.place.at < maxOf(1, here.page.end) }
+    private fun current(all: List<ContentsLine>) = all.indexOfLast { it.place.chapter < here.number || it.place.chapter == here.number && it.place.at < maxOf(1, here.page.end) }
 
     private fun lines(text: String, most: Int) = if (text.isEmpty()) 0 else minOf(most, host.lineCount(text, Type.TEXT))
 
-    private fun contentsRow(line: OpenBook.Line, isHere: Boolean): View {
+    private fun contentsRow(line: ContentsLine, isHere: Boolean): View {
         val box = host.column()
         val row = host.row()
         val names = host.row()

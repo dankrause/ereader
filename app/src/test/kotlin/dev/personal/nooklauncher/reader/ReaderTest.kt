@@ -177,6 +177,13 @@ class ReaderTest {
                     val at = book.chapter(one.chapter, false).anchors[one.anchor]
                     if (at != 0) problems.add("${file.name}: “${one.title}” is at $at, not at the start")
                 }
+                val work = ContentsBuilder(book) { book.chapter(it, false) }
+                while (work.lines == null) work.step()
+                for ((one, line) in work.headings!!.zip(work.lines!!)) {
+                    val ch = book.chapter(one.chapter, false)
+                    val place = Place(one.chapter, one.anchor?.let { ch.anchors[it] } ?: 0)
+                    if (line.place != place || line.page != book.pageOf(place, ch.text.length)) problems.add("${file.name}: “${one.title}” is at $place, not ${line.place}")
+                }
                 for (page in setOf(1, book.pages / 2, book.pages).filter { it > 0 }) {
                     val (chapter, part) = book.find(page)
                     val length = book.chapter(chapter, false).text.length
