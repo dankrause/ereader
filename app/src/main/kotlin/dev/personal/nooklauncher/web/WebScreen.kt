@@ -1,9 +1,5 @@
 package dev.personal.nooklauncher.web
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -16,7 +12,6 @@ import dev.personal.nooklauncher.pages.header
 import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.page
 import dev.personal.nooklauncher.ui.ACTION
-import dev.personal.nooklauncher.ui.BLACK
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.Type
@@ -86,18 +81,5 @@ class WebScreen(host: MainActivity) : Screen(host) {
         }
         addText("Turns itself off after ${WebAccess.IDLE_MINUTES} minutes without use.", Type.LABEL, 6f, GREY)
         addView(host.button("Turn off web access") { WebAccess.stop() }, host.size(220f, ACTION).margins(host, top = 20f))
-    }
-}
-
-@SuppressLint("ViewConstructor")
-private class QrView(context: Context, private val code: Array<BooleanArray>) : View(context) {
-    private val paint = Paint().apply { color = BLACK }
-
-    override fun onDraw(canvas: Canvas) {
-        // Whole pixels, so the edges stay sharp. The page is white, which gives the rest of the edge it needs.
-        val unit = minOf(width, height) / (code.size + 2)
-        for ((y, row) in code.withIndex()) for ((x, on) in row.withIndex()) {
-            if (on) canvas.drawRect((x + 1f) * unit, (y + 1f) * unit, (x + 2f) * unit, (y + 2f) * unit, paint)
-        }
     }
 }

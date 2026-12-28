@@ -15,7 +15,7 @@ class QrTest {
     /** Reads the code back the way a phone does, from the format bits to the text. */
     @Test
     fun readBack() {
-        for (text in listOf("a", "http://10.0.0.2:8080/#0042", "http://192.168.178.123:8080/#9999", "x".repeat(60), "é".repeat(53))) {
+        for (text in listOf("a", "http://10.0.0.2:8080/#0042", "http://192.168.178.123:8080/#9999", "x".repeat(60), "é".repeat(53), "y".repeat(107), "https://example.org/".padEnd(Qr.MOST, 'z'))) {
             assertEquals(text, read(Qr.encode(text)))
         }
     }
@@ -57,9 +57,15 @@ class QrTest {
             up = !up
         }
         val bytes = stream.chunked(8).filter { it.size == 8 }.map { it.fold(0) { sum, b -> sum * 2 + b } }
-        val (room, extra) = listOf(19 to 7, 34 to 10, 55 to 15, 80 to 20, 108 to 26)[version - 1]
-        assertEquals(room + extra, bytes.size)
-        assertArrayEquals(Qr.correction(bytes.take(room).toIntArray(), extra), bytes.drop(room).toIntArray())
+        val (room, extra) = listOf(19 to 7, 34 to 10, 55 to 15, 80 to 20, 108 to 26, 68 to 18)[version - 1]
+        val count = if (version == 6) 2 else 1
+        assertEquals((room + extra) * count, bytes.size)
+        val blocks = (0 until count).map { b -> bytes.filterIndexed { i, _ -> i % count == b } }
+        for (block in blocks) assertArrayEquals(Qr.correction(block.take(room).toIntArray(), extra), block.drop(room).toIntArray())
+        return text(blocks.flatMap { it.take(room) })
+    }
+
+    private fun text(bytes: List<Int>): String {
         assertEquals(4, bytes[0] shr 4)
         val count = bytes[0] and 15 shl 4 or (bytes[1] shr 4)
         return ByteArray(count) { (bytes[it + 1] and 15 shl 4 or (bytes[it + 2] shr 4)).toByte() }.toString(Charsets.UTF_8)

@@ -1,10 +1,11 @@
 package dev.personal.nooklauncher.web
 
 
-/** Makes QR codes of up to 106 bytes: byte mode, error correction L, versions 1 to 5, which need no block splitting. */
+/** Makes QR codes of up to [MOST] bytes: byte mode, error correction L, versions 1 to 6. The last one has its data in two blocks. */
 object Qr {
-    /** Bytes for data and for error correction, by version. */
-    private val SIZES = listOf(19 to 7, 34 to 10, 55 to 15, 80 to 20, 108 to 26)
+    const val MOST = 134
+    /** Bytes for data, and for the error correction of each block, by version. */
+    private val SIZES = listOf(19 to 7, 34 to 10, 55 to 15, 80 to 20, 108 to 26, 136 to 18)
 
     /** Rows of modules, true for black, without the white edge a reader needs around it. */
     fun encode(text: String): Array<BooleanArray> {
@@ -12,8 +13,9 @@ object Qr {
         val version = SIZES.indexOfFirst { bytes.size + 2 <= it.first } + 1
         require(version > 0) { "too long for a QR code" }
         val (room, extra) = SIZES[version - 1]
-        val data = data(bytes, room)
-        val all = data + correction(data, extra)
+        val blocks = data(bytes, room).toList().chunked(if (version == 6) room / 2 else room) { it.toIntArray() }
+        // Taken from the blocks in turn, first the data, then the correction.
+        val all = (blocks[0].indices.flatMap { i -> blocks.map { it[i] } } + blocks.map { correction(it, extra) }.let { all -> (0 until extra).flatMap { i -> all.map { it[i] } } }).toIntArray()
         return (0..7).map { draw(version, all, it) }.minByOrNull { penalty(it) }!!
     }
 
