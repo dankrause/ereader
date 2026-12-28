@@ -9,6 +9,7 @@ import android.os.Looper
 import android.util.Log
 import dev.personal.nooklauncher.device.LauncherPages
 import dev.personal.nooklauncher.device.WebControl
+import dev.personal.nooklauncher.device.WebState
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -16,14 +17,14 @@ import java.util.concurrent.Executors
 class WebLink(private val context: Context) : WebControl {
     private val main = Handler(Looper.getMainLooper())
     private val place = Uri.parse("content://${LauncherPages.WEB}")
-    private var show: ((Boolean, String) -> Unit)? = null
+    private var show: ((WebState) -> Unit)? = null
     private var worker: ExecutorService? = null
 
     private val changes = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) = ask(LauncherPages.WEB_ASK)
     }
 
-    override fun follow(show: ((Boolean, String) -> Unit)?) {
+    override fun follow(show: ((WebState) -> Unit)?) {
         val before = this.show
         this.show = show
         if (show != null && before == null) {
@@ -51,7 +52,8 @@ class WebLink(private val context: Context) : WebControl {
             }
             val on = answer?.getBoolean(LauncherPages.WEB_IS_ON) ?: false
             val words = answer?.getString(LauncherPages.WEB_WORDS) ?: if (what == LauncherPages.WEB_ON) "That didn’t work. Try again." else ""
-            main.post { show?.invoke(on, words) }
+            val hasCode = answer?.getBoolean(LauncherPages.WEB_HAS_CODE) ?: false
+            main.post { show?.invoke(WebState(on, words, hasCode)) }
         }
     }
 

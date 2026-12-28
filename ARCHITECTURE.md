@@ -43,7 +43,7 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 | Feeds | New articles of all the websites you follow (RSS and Atom), the feeds one by one, and what you saved. A dot on its button means new articles, if you want it to look by itself |
 | Book club | Members, clubs, books read together, and connecting a Nook. A dot on its button means somebody is there |
 | Settings | Device, Reading and General. Web access, lock screen and status bar are under General |
-| Quick settings | Light, Wi-Fi and web access, by a tap on the status bar in any app |
+| Quick settings | Light, Wi-Fi and web access with a link to its QR code, by a tap on the status bar in any app |
 
 ## Library
 

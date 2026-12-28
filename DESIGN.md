@@ -127,7 +127,7 @@ Use these before drawing a new one. Black means on or chosen, everywhere.
 - **Loading:** stay on the current page and say so in its gray line. Open the new page when it is complete.
 - **The reader’s page** has the whole screen, with the chapter and page number in gray below. The controls lie over it, so the page never moves for them.
 - **Panels** over a page are white, with one line towards the page. A tap on the page closes them. Only what follows the end of an article stays: it comes by itself when there is room below the text, otherwise with the next page turn.
-- **Quick settings** hold the light, Wi-Fi and web access, and nothing else. They go white before they close, because covers may be below.
+- **Quick settings** hold the light, Wi-Fi and web access, and nothing else. While web access has a QR code to scan, its line has the link “QR code ›” to that page, and the address reacts too. They go white before they close, because covers may be below.
 - **Problems** show where they happened, in words, or on a page of their own when there is no such place.
 
 ## Words

@@ -20,12 +20,16 @@ import dev.personal.nooklauncher.device.WebControl
 /**
  * Light, Wi-Fi and web access, on a white strip below the status bar. The launcher puts it over its page, the status
  * bar app over other apps. Every part also follows changes made elsewhere, such as holding the Nook button.
+ * [onWeb] opens the page with the QR code.
  */
 @SuppressLint("ViewConstructor")
-class QuickSettings(context: Context, private val web: WebControl, onSettings: (() -> Unit)?) : LinearLayout(context) {
+class QuickSettings(context: Context, private val web: WebControl, onWeb: () -> Unit, onSettings: (() -> Unit)?) : LinearLayout(context) {
     private val inside = context.column()
     private val wifiText = context.label("", Type.SMALL, color = GREY)
     private val webText = context.label("", Type.SMALL, color = GREY)
+    private val webLink = context.link("QR code ›", onWeb)
+    /** The words and the link. All of it opens the page while there is a code. */
+    private val webLine = context.row()
     private val webSwitch = OnOff(context, false) { web.switch(it) }
     private var closing = false
 
@@ -39,7 +43,11 @@ class QuickSettings(context: Context, private val web: WebControl, onSettings: (
         light.addView(LightStepper(context), context.size(STEPPER, TARGET))
         line("Light", light, LightSwitch(context), 0f)
         line("Wi-Fi", wifiText, WifiSwitch(context) { wifiText.update(it) }, GAP)
-        line("Web access", webText, webSwitch, GAP)
+        webLine.addView(webText, weight())
+        webLine.addView(webLink, context.size(-2f, TARGET).margins(context, left = 12f))
+        webLine.setOnClickListener { onWeb() }
+        showCode(false)
+        line("Web access", webLine, webSwitch, GAP)
         if (onSettings != null) {
             val last = context.row()
             last.addView(View(context), weight())
@@ -60,10 +68,16 @@ class QuickSettings(context: Context, private val web: WebControl, onSettings: (
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        web.follow(if (visibility != VISIBLE) null else { on, words ->
-            webSwitch.show(on)
-            webText.update(words)
+        web.follow(if (visibility != VISIBLE) null else { state ->
+            webSwitch.show(state.on)
+            webText.update(state.words)
+            showCode(state.hasCode)
         })
+    }
+
+    private fun showCode(on: Boolean) {
+        webLink.visibility = if (on) VISIBLE else GONE
+        webLine.isClickable = on
     }
 
     /** Goes white before [gone] takes it away, because covers below it would show its text through. */

@@ -23,12 +23,15 @@ object LauncherPages {
     const val ACTIVITY = "$PACKAGE.MainActivity"
     const val LIBRARY = "$PACKAGE.LIBRARY"
     const val SETTINGS = "$PACKAGE.SETTINGS"
+    /** The page with the QR code. */
+    const val WEB_PAGE = "$PACKAGE.WEB"
 
-    /** Answers the calls below with a bundle of [WEB_IS_ON] and [WEB_WORDS], and reports changes under this name. */
+    /** Answers the calls below with a bundle of [WEB_IS_ON], [WEB_WORDS] and [WEB_HAS_CODE], and reports changes under this name. */
     const val WEB = "$PACKAGE.web"
     const val WEB_ASK = "ask"
     const val WEB_ON = "on"
     const val WEB_OFF = "off"
     const val WEB_IS_ON = "on"
     const val WEB_WORDS = "words"
+    const val WEB_HAS_CODE = "code"
 }

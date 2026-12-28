@@ -22,8 +22,10 @@ class WebProvider : ContentProvider() {
             LauncherPages.WEB_OFF -> WebAccess.stop()
         }
         return Bundle().apply {
-            putBoolean(LauncherPages.WEB_IS_ON, WebAccess.on)
-            putString(LauncherPages.WEB_WORDS, WebAccess.words())
+            val state = WebAccess.state()
+            putBoolean(LauncherPages.WEB_IS_ON, state.on)
+            putString(LauncherPages.WEB_WORDS, state.words)
+            putBoolean(LauncherPages.WEB_HAS_CODE, state.hasCode)
         }
     }
 

@@ -28,6 +28,7 @@ import dev.personal.nooklauncher.club.ClubScreen
 import dev.personal.nooklauncher.device.EInk
 import dev.personal.nooklauncher.device.LauncherPages
 import dev.personal.nooklauncher.device.WebControl
+import dev.personal.nooklauncher.device.WebState
 import dev.personal.nooklauncher.feeds.Feeds
 import dev.personal.nooklauncher.feeds.FeedsScreen
 import dev.personal.nooklauncher.pages.Screen
@@ -44,6 +45,7 @@ import dev.personal.nooklauncher.ui.WRAP
 import dev.personal.nooklauncher.ui.dp
 import dev.personal.nooklauncher.updates.Updates
 import dev.personal.nooklauncher.web.WebAccess
+import dev.personal.nooklauncher.web.WebScreen
 import dev.personal.nooklauncher.wikipedia.WikipediaScreen
 import kotlin.math.abs
 
@@ -64,7 +66,7 @@ class MainActivity : Activity() {
     private var pausedAt = 0L
     /** The quick settings, on a see-through view that catches the taps beside them. */
     private var quick: FrameLayout? = null
-    private var onQuickWeb: ((Boolean, String) -> Unit)? = null
+    private var onQuickWeb: ((WebState) -> Unit)? = null
     private var downX = 0f
     private var downY = 0f
 
@@ -123,6 +125,7 @@ class MainActivity : Activity() {
     private fun pageFor(intent: Intent) = when (intent.action) {
         LauncherPages.LIBRARY -> LibraryScreen(this)
         LauncherPages.SETTINGS -> SettingsScreen(this)
+        LauncherPages.WEB_PAGE -> WebScreen(this)
         else -> null
     }
 
@@ -217,7 +220,7 @@ class MainActivity : Activity() {
     // ---------- quick settings ----------
 
     private val quickWeb = object : WebControl {
-        override fun follow(show: ((Boolean, String) -> Unit)?) {
+        override fun follow(show: ((WebState) -> Unit)?) {
             onQuickWeb = show
             showQuickWeb()
         }
@@ -226,16 +229,23 @@ class MainActivity : Activity() {
     }
 
     private fun showQuickWeb() {
-        onQuickWeb?.invoke(WebAccess.on, WebAccess.words())
+        onQuickWeb?.invoke(WebAccess.state())
     }
 
     /** No way to all settings here: the toolbar has it. */
     private fun openQuick() {
         val around = FrameLayout(this)
-        around.addView(QuickSettings(this, quickWeb, null), FrameLayout.LayoutParams(MATCH, WRAP, Gravity.TOP))
+        around.addView(QuickSettings(this, quickWeb, { openWeb() }, null), FrameLayout.LayoutParams(MATCH, WRAP, Gravity.TOP))
         around.setOnClickListener { closeQuick() }
         quick = around
         root.addView(around, FrameLayout.LayoutParams(MATCH, MATCH).apply { topMargin = dp(STATUS) })
+    }
+
+    /** Above the page that is open, so that the arrow leads back to it. */
+    private fun openWeb() {
+        if (stack.last() is WebScreen) return closeQuick()
+        removeQuick()
+        open(WebScreen(this))
     }
 
     private fun closeQuick() {

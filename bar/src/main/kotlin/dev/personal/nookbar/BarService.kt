@@ -134,10 +134,11 @@ class BarService : Service() {
     @SuppressLint("UnspecifiedRegisterReceiverFlag") // Android 4.4 has no such flag
     private fun openQuick() {
         if (quick != null) return
-        val settings = QuickSettings(this, WebLink(this)) {
+        val leave = { page: String ->
             removeQuick()
-            open(LauncherPages.SETTINGS)
+            open(page)
         }
+        val settings = QuickSettings(this, WebLink(this), { leave(LauncherPages.WEB_PAGE) }, { leave(LauncherPages.SETTINGS) })
         val window = object : FrameLayout(this) {
             override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                 if (event.actionMasked == MotionEvent.ACTION_DOWN && (event.y < 0 || event.y >= height)) {

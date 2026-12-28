@@ -11,6 +11,7 @@ import android.os.Looper
 import android.util.Log
 import dev.personal.nooklauncher.books.BookStore
 import dev.personal.nooklauncher.device.LauncherPages
+import dev.personal.nooklauncher.device.WebState
 import dev.personal.nooklauncher.system.HttpServer
 import dev.personal.nooklauncher.system.WhileUsed
 import dev.personal.nooklauncher.system.ownAddress
@@ -59,10 +60,16 @@ object WebAccess {
         return ownAddress()?.let { "$it:$port" }
     }
 
-    /** In one line, for the quick settings. */
-    fun words() = when {
-        !on -> message.ifEmpty { "Add books from a phone or computer" }
-        else -> address()?.let { "$it, code $code" } ?: "Needs a Wi-Fi connection"
+    /** For the quick settings, with words that fit in one line. */
+    fun state(): WebState {
+        val isOn = on
+        val address = address()
+        val words = when {
+            !isOn -> message.ifEmpty { "Add books from a phone or computer" }
+            address == null -> "Needs a Wi-Fi connection"
+            else -> "$address, code $code"
+        }
+        return WebState(isOn, words, isOn && address != null)
     }
 
     @Synchronized
