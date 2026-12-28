@@ -1,6 +1,7 @@
 package dev.personal.nooklauncher.reader
 
 import dev.personal.nooklauncher.reader.Chapter.Companion.PICTURE_MARK
+import dev.personal.nooklauncher.reader.Chapter.Companion.TAB
 
 /** Knows how wide letters are. The layout asks it instead of Android, so that it can be tested on a computer. */
 interface Ruler {
@@ -107,7 +108,7 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
             val width = maxOf(shape.width - left - b.right * shape.em, shape.width / 3)
             if (isStart) {
                 var above = b.above * shape.em
-                if (b.rule != Rule.NONE) above = maxOf(above, shape.line)
+                if (b.rule != Rule.NONE) above = maxOf(above, if (b.stops.isEmpty()) shape.line else shape.line * ROWS)
                 // At the top of a page the space would only look like a mistake, except where a chapter or a forced page begins.
                 if (y > 0 || (at == 0 || b.newPage) && b.kind != Kind.PICTURE || b.rule != Rule.NONE && at > start) {
                     if (b.rule != Rule.NONE && y + above < height) {
@@ -130,7 +131,7 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
             } else {
                 var first = isStart
                 while (at < end && at < until) {
-                    val next = line(ch, at, end, width, if (first) b.indent * shape.em else 0f, b)
+                    val next = line(ch, at, end, width, if (first) b.indent * shape.em else column(ch, b, at), b)
                     val h = lineHeight(ch, b)
                     if (y + h > height && at > start) return full(at)
                     place(ch, page, b, left, y, h)
@@ -164,6 +165,13 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
         return if (b.lines > 0f) b.lines * most * shape.em else shape.line * if (most > 1f) 1 + (most - 1) * 0.85f else most
     }
 
+    /** Where the column of a table begins that a place is in, so that its next line stays below it. */
+    private fun column(ch: Chapter, b: Block, at: Int): Float {
+        if (b.stops.isEmpty()) return 0f
+        val tabs = (b.start until at).count { ch.text[it] == TAB }
+        return if (tabs == 0) 0f else b.stops[minOf(tabs, b.stops.size) - 1] * shape.em
+    }
+
     private fun breaksAfter(c: Char) = c == '—' || c == '–' || c == '-' || c == '/'
 
     /** Fills [pieces] with the words for one line, and returns where the next one begins. */
@@ -177,7 +185,7 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
         var at = from
         while (at < end) {
             var s = at
-            while (s < end && t[s] == ' ') s++
+            while (s < end && (t[s] == ' ' || t[s] == TAB)) s++
             if (s >= end) {
                 at = end
                 break
@@ -185,9 +193,11 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
             val look = ch.look(s)
             var e = s + 1
             if (t[s] != PICTURE_MARK) {
-                while (e < end && t[e] != ' ' && t[e] != PICTURE_MARK && ch.look(e) == look && !(e - s > 1 && breaksAfter(t[e - 1]) && t[e].isLetterOrDigit())) e++
+                while (e < end && t[e] != ' ' && t[e] != TAB && t[e] != PICTURE_MARK && ch.look(e) == look && !(e - s > 1 && breaksAfter(t[e - 1]) && t[e].isLetterOrDigit())) e++
             }
-            val space = if (s > at && pieces.isNotEmpty()) space(ch, look) else 0f
+            var space = if (s > at && pieces.isNotEmpty()) space(ch, look) else 0f
+            // A column that is wider than expected pushes the next one on.
+            if (s > at && b.stops.isNotEmpty() && t[s - 1] == TAB) space = maxOf(space, column(ch, b, s) - x)
             val wide = if (t[s] == PICTURE_MARK) inLine(ch, s) else width(ch, s, e, look)
             if (x + space + wide > width) {
                 val broken = if (b.kind == Kind.HEADING || b.align == Align.CENTRE) null else hyphenate(ch, s, e, look, width - x - space, space(ch, look) * LOOSE)
@@ -262,7 +272,7 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
 
     private fun place(ch: Chapter, page: Page, b: Block, left: Float, top: Float, height: Float) {
         if (pieces.isEmpty()) return
-        val align = if (b.align == Align.DEFAULT) if (shape.even) Align.EVEN else Align.LEFT else b.align
+        val align = if (b.stops.isNotEmpty()) Align.LEFT else if (b.align == Align.DEFAULT) if (shape.even) Align.EVEN else Align.LEFT else b.align
         val rest = room - used
         val gaps = pieces.count { it.spaceBefore > 0 }
         val stretch = if (align == Align.EVEN && isFull && gaps > 0) rest / gaps else 0f
@@ -335,6 +345,8 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
     private companion object {
         /** Pixels on the panel for one of a picture, which books make for screens with half as many. */
         const val PICTURE_SCALE = 2f
+        /** Between two rows of a table with a line, in lines of text. */
+        const val ROWS = 0.35f
         /** Where the letters stand in the height of a line. */
         const val BASELINE = 0.77f
         /** A word is broken when more than this many spaces would stay empty. */

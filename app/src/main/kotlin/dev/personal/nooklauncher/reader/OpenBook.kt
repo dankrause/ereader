@@ -48,7 +48,7 @@ class Hit(val place: Place, val page: Int, val before: String, val words: String
  * searches. Results arrive on the main thread. Nothing runs between two taps, apart from getting the next page ready and,
  * the first time a book is open, working out its contents.
  */
-class OpenBook(private val context: Context, private val path: String, private val isEnglish: Boolean) {
+class OpenBook(private val context: Context, private val path: String, private val isEnglish: Boolean, private val pictures: File? = null) {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread({
@@ -115,7 +115,7 @@ class OpenBook(private val context: Context, private val path: String, private v
     private fun open(): EpubFile {
         val file = File(path)
         name = SavedContents.name(file)
-        return EpubFile(file).also {
+        return EpubFile(file, pictures).also {
             epub = it
             contents = it.contents
             recall(it)
@@ -165,6 +165,15 @@ class OpenBook(private val context: Context, private val path: String, private v
         val found = make(book, number, ch, layout.lineAt(ch, at, after = true))
         answer(found, then)
         later(book, found)
+    }
+
+    /** A page again, after pictures arrived. */
+    fun renew(place: Place, then: (Sheet) -> Unit) {
+        work {
+            ahead = null
+            behind = null
+        }
+        show(place, then)
     }
 
     private fun sheet(book: EpubFile, place: Place): Sheet {
@@ -417,7 +426,7 @@ class OpenBook(private val context: Context, private val path: String, private v
         if (start > ch.blocks[block].start) ch.text.indexOf(' ', start).let { if (it in 0 until from) start = it + 1 }
         var end = minOf(ch.end(block), to + 2 * AROUND)
         if (end < ch.end(block)) ch.text.lastIndexOf(' ', end).let { if (it > to) end = it }
-        return Hit(Place(number, from), book.pageOf(Place(number, from), ch.text.length), ch.text.substring(start, from), ch.text.substring(from, to), ch.text.substring(to, maxOf(to, end)))
+        return Hit(Place(number, from), book.pageOf(Place(number, from), ch.text.length), ch.line(start, from), ch.line(from, to), ch.line(to, maxOf(to, end)))
     }
 
     /**
@@ -475,6 +484,8 @@ class OpenBook(private val context: Context, private val path: String, private v
         const val MOST_HITS = 200
         private const val FIRST_HITS = 8
         private const val AROUND = 60
+
+        private fun Chapter.line(from: Int, to: Int) = text.substring(from, to).replace(Chapter.TAB, ' ')
 
         /** Where a passage is in a chapter: at its own place, when that is still right, or wherever its words are. */
         fun place(ch: Chapter, one: Highlight, exact: Boolean): Pair<Int, Int>? {

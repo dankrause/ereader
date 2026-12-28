@@ -20,7 +20,7 @@ fun pageCount(items: Int, perPage: Int) = maxOf(1, (items + perPage - 1) / perPa
 
 /** Previous, "Page n of m", Next. Stays the same height when there is only one page, so the layout never jumps. */
 @SuppressLint("ViewConstructor")
-class PagerBar(context: Context, onTurn: (Int) -> Unit) : LinearLayout(context) {
+class PagerBar(context: Context, private val what: String = "Page", onTurn: (Int) -> Unit) : LinearLayout(context) {
     private val previous = context.link("‹ Previous") { onTurn(-1) }
     private val next = context.link("Next ›") { onTurn(1) }.apply {
         gravity = Gravity.CENTER_VERTICAL or Gravity.END
@@ -37,7 +37,7 @@ class PagerBar(context: Context, onTurn: (Int) -> Unit) : LinearLayout(context) 
 
     /** [more]: there are further pages that haven't been loaded yet. */
     fun show(page: Int, count: Int, more: Boolean = false) {
-        position.update(if (count > 1 || more) "Page ${page + 1} of $count${if (more) "+" else ""}" else "")
+        position.update(if (count > 1 || more) "$what ${page + 1} of $count${if (more) "+" else ""}" else "")
         previous.visibility = if (page > 0) View.VISIBLE else View.INVISIBLE
         next.visibility = if (page < count - 1 || more) View.VISIBLE else View.INVISIBLE
     }

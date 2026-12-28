@@ -37,12 +37,13 @@ import dev.personal.nooklauncher.ui.rule
 import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.update
 import dev.personal.nooklauncher.ui.weight
+import dev.personal.nooklauncher.wikipedia.WikipediaScreen
 import okhttp3.HttpUrl
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /**
- * What the catalog pages share. A page stays as it is while the next one loads, with a line of text saying so; that
+ * What the catalog pages and that of Wikipedia share. A page stays as it is while the next one loads, with a line of text saying so; that
  * costs far fewer e-ink updates than an empty page that fills up.
  */
 abstract class CatalogPage(host: MainActivity) : Screen(host) {
@@ -130,7 +131,7 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
 
     override fun build(): View {
         val screen = host.page()
-        screen.addView(host.header("Catalogs", null, host.link("Add ›") { host.open(CatalogEditScreen(host, null)) }))
+        screen.addView(host.header("Catalogs", null, host.link("Wikipedia ›") { host.open(WikipediaScreen(host)) }, host.link("Add ›") { host.open(CatalogEditScreen(host, null)) }))
         screen.addView(statusLine(), host.size(-1f, SUBTITLE))
         list = FrameLayout(host)
         pager = PagerBar(host) { turn(it) }

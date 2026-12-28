@@ -20,12 +20,12 @@ Not a store, not a general Android launcher for other devices, and no DRM.
 
 | Part | Does |
 | --- | --- |
-| Launcher (`app/`) | Home, Library, reader, catalogs, Book club, Settings. Keeps notes, marks, shelves, tags and places in books, serves the web page and writes a backup of what exists nowhere else |
+| Launcher (`app/`) | Home, Library, reader, catalogs, Wikipedia, Book club, Settings. Keeps notes, marks, shelves, tags and places in books, serves the web page and writes a backup of what exists nowhere else |
 | Status bar app (`bar/`) | The bar over every app, quick settings, the light button, lock screen pictures |
 | `common/` | Code that both apps share |
 | Online service (`service/`) | A Firebase function: accounts, clubs, books and the mailbox |
 | Storage on the Nook | EPUB files, never changed; backup, fonts and lock screen pictures |
-| Others | A phone or computer on the same Wi-Fi (web page), OPDS catalogs, friends' Nooks (directly or through the mailbox) |
+| Others | A phone or computer on the same Wi-Fi (web page), OPDS catalogs, Wikipedia, friends' Nooks (directly or through the mailbox) |
 
 ## The screens
 
@@ -38,6 +38,8 @@ The toolbar has, from left to right, Library, Catalogs, the current book, Book c
 | Book details | Read, Finished, shelves and tags, your note, the description, annotations, reading together, removing |
 | Reader | A page of the book. A tap in the middle shows contents, annotations, find, font and size, jumps and the light |
 | Catalogs | Free books from OPDS catalogs, with search, “Get”, and “Get all” for a page |
+| Wikipedia | A search, and the articles you read or saved. It opens from Catalogs, and an article also from the panel in a book |
+| Article | A page of an article, with the same controls as a book, and Contents, Facts and Pictures |
 | Book club | Members, clubs, books read together, and connecting a Nook. A dot on its button means somebody is there |
 | Settings | Device, Reading and General. Web access, lock screen and status bar are under General |
 | Quick settings | Light, Wi-Fi and web access, by a tap on the status bar in any app |
@@ -75,17 +77,29 @@ Books look much as in the Nook’s own reader: the book’s sizes, indents, marg
 - What would float, overlap or sit in columns is left out in both styles.
 - A tap on the outer 30% at either side turns the page, and a tap in the middle shows the controls. Holding a word for 450 ms selects it.
 - After a jump, a way back to the page you came from stays for 10 page turns.
-- **Page numbers agree with the Nook’s reader.** Each file of a book counts its compressed size divided by 1,024, rounded up.
+- **Page numbers agree with the Nook’s reader.** Each file of a book counts its compressed size divided by 1,024, rounded up. Wikipedia articles divide by 512, which is about what fits on the screen, as they have more tags than words.
 - **Contents** show the page of every chapter. A place at the start of a chapter is recognized without reading its text, which keeps long books quick.
 - The contents are worked out while you read, the first time a book is open: after the page is shown, one file of the book at a time, so that a tap goes first. That pauses when you leave the page or the Nook sleeps. A book whose own contents have only one line gets them from the headings in its text.
 - They are kept in the launcher’s cache, a small file for each book. They are made again when the book’s file changed, after every installation of the launcher, and when Android cleared the cache. Those of removed books go with the next scan of the library.
 - **Dictionary:** Open English WordNet 2025, packed by `tools/dictionary.py`. Words you look up are kept with their sentence.
 - **Wikipedia:** a button beside Highlight, Add note and Find in book looks the chosen words up in the English Wikipedia. The panel shows the best match, its summary and three others to choose from, because the first is often wrong for names in novels.
-  - One request brings all of them, so choosing another needs no connection. Nothing is kept.
+  - One request brings all of them, so choosing another needs no connection. Looking something up keeps nothing. “Open article” and “Save for later” do, as described under Wikipedia.
   - Wikipedia sees the words, the Nook’s internet address and the launcher’s version, never the book. Nothing is asked before you tap the button.
   - Without Wi-Fi the panel says so, and offers to turn it on. It then waits up to 25 seconds for the connection.
 - **Hyphenation** uses the TeX patterns, for English only.
 - Fonts are packed by `tools/fonts.py`. Licenses are in `app/src/main/assets/reader/Licences.txt`.
+
+## Wikipedia
+
+English articles are read like a book, in the reader’s own pages, fonts and controls. It is part of the launcher and not an app of its own, because it is built from the reader.
+
+- **Opening:** an article becomes a small EPUB, made on the Nook from the page Wikipedia sends. What only works on a website is left out: references, navigation boxes and lists of sources.
+- **Links** show the summary first, with “Open article” and “Save for later”. An opened article takes the place of the one before, with a way back to it, and to the book where it began.
+- **Facts** are the box beside an article. **Tables** whose columns are short stay tables; of the others, each row becomes a block with the names of the columns. **Formulas** become one line of text.
+- **Pictures** come after the text, one at a time, in the size of the screen, and only from Wikimedia’s own servers. That stops when the launcher leaves the screen, and goes on the next time. A picture shows its author and license.
+- **Kept:** what you saved, with its pictures, until you take it off. Of the others the last 50 are listed and the last 10 open without Wi-Fi. One of those is fetched again when it is older than 7 days; a saved one is not.
+- The articles and the places in them are in the launcher’s private files, apart from books and notes, and not in the backup.
+- Wikipedia sees which articles and pictures are fetched, the Nook’s internet address and the launcher’s version. It never hears of the book.
 
 ## Book club
 
@@ -180,7 +194,7 @@ The mailbox is part of the function in `service/`, at the same address as the cl
 
 ## Backup
 
-`Nook Launcher/Notes and marks.json` on the storage is written after each change. It holds what can’t be rebuilt: notes, marks, shelves, tags and what the reader keeps. A launcher that starts without data reads it back once. Settings and catalogs are not in it.
+`Nook Launcher/Notes and marks.json` on the storage is written after each change. It holds what can’t be rebuilt: notes, marks, shelves, tags and what the reader keeps. A launcher that starts without data reads it back once. Settings, catalogs and saved Wikipedia articles are not in it.
 
 ## Updates
 

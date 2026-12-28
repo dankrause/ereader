@@ -18,8 +18,11 @@ data class Place(val chapter: Int, val at: Int) : Comparable<Place> {
 /** A line of the table of contents. [depth] is 0 for the outermost. */
 class Heading(val title: String, val depth: Int, val chapter: Int, val anchor: String?)
 
-/** An open EPUB, only ever read. Not for several threads at once. No Android here. */
-class EpubFile(file: File) : Closeable {
+/**
+ * An open EPUB, only ever read. Not for several threads at once. [beside] is a folder with pictures that aren't in the
+ * file, and may still be on their way; the end of their names says how large they are. No Android here.
+ */
+class EpubFile(file: File, private val beside: File? = null) : Closeable {
     private val zip = ZipFile(file)
     /** The files with the text, in the order of reading. */
     val chapters: List<String>
@@ -49,8 +52,10 @@ class EpubFile(file: File) : Closeable {
             css.fonts.removeAll { it.file in hidden || zip.getEntry(it.file) == null }
 
             // The Nook's own reader counts one page for each 1024 bytes a file takes in the EPUB, so the numbers are the same here.
+            // Articles have more tags and pictures than words, so there a page is about what fits on the screen.
+            val pageBytes = if (beside == null) PAGE_BYTES else ARTICLE_BYTES
             pagesBefore = IntArray(chapters.size + 1)
-            chapters.forEachIndexed { i, chapter -> pagesBefore[i + 1] = pagesBefore[i] + ((zip.getEntry(chapter).compressedSize + PAGE_BYTES - 1) / PAGE_BYTES).toInt() }
+            chapters.forEachIndexed { i, chapter -> pagesBefore[i + 1] = pagesBefore[i] + ((zip.getEntry(chapter).compressedSize + pageBytes - 1) / pageBytes).toInt() }
 
             contents = readContents(items, opf, files, ::name)
         } catch (t: Throwable) {
@@ -114,11 +119,12 @@ class EpubFile(file: File) : Closeable {
         return tag >= body && Beginning(html.substring(body, tag)).isEmpty
     }
 
-    fun open(name: String): InputStream? = zip.getEntry(name)?.let { zip.getInputStream(it) }
+    fun open(name: String): InputStream? = zip.getEntry(name)?.let { zip.getInputStream(it) } ?: beside?.let { File(it, name) }?.takeIf { it.isFile }?.inputStream()
 
     private val sizes = HashMap<String, Picture?>()
 
     private fun picture(name: String): Picture? = sizes.getOrPut(name) {
+        if (beside != null) SIZED.find(name)?.let { return@getOrPut Picture(name, it.groupValues[1].toInt(), it.groupValues[2].toInt()) }
         open(name)?.use { PictureSize.of(it) }?.let { (width, height) -> Picture(name, width, height) }
     }
 
@@ -253,7 +259,10 @@ class EpubFile(file: File) : Closeable {
     companion object {
         const val TINY = 1e-6
         private const val PAGE_BYTES = 1024L
+        private const val ARTICLE_BYTES = 512L
         private const val FIRST_WORDS = 300
+        /** Such as "p3-488x325". */
+        private val SIZED = Regex("-(\\d{1,4})x(\\d{1,4})$")
         private val STYLES = Regex("(?s)<style[^>]*>(.*?)</style>")
 
         /** Turns a link in a file into the name of an entry, keeping what follows a "#". */

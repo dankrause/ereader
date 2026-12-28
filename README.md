@@ -1,6 +1,6 @@
 # Nook Launcher
 
-A launcher, library and ebook reader for the NOOK GlowLight Plus (BNRV510, Android 4.4.2). Kotlin and plain Android Views. The only libraries are OkHttp and Conscrypt, for the catalogs.
+A launcher, library and ebook reader for the NOOK GlowLight Plus (BNRV510, Android 4.4.2). Kotlin and plain Android Views. The only libraries are OkHttp and Conscrypt, for the catalogs and Wikipedia.
 
 | Document | Holds |
 | --- | --- |

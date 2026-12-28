@@ -94,6 +94,14 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         return piece.to - 1
     }
 
+    /** The picture at a point. */
+    fun pictureAt(x: Float, y: Float): String? {
+        val s = sheet ?: return null
+        val px = x - left(s)
+        val py = y - top()
+        return s.page.images.firstOrNull { px >= it.x && px < it.x + it.width && py >= it.y && py < it.y + it.height }?.file
+    }
+
     /** The parts of lines between two places, on this view. */
     fun areas(from: Int, to: Int): List<RectF> {
         val s = sheet ?: return emptyList()
@@ -125,9 +133,10 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         val chosen = areas(selected.first, selected.last + 1)
         paint.color = BLACK
         chosen.forEach { canvas.drawRect(it.left - unit, it.top, it.right + unit, it.bottom, paint) }
-        for (image in s.page.images) s.pictures[image.file]?.let {
+        for (image in s.page.images) {
             room.set(dx + image.x, dy + image.y, dx + image.x + image.width, dy + image.y + image.height)
-            canvas.drawBitmap(it, null, room, paint)
+            val picture = s.pictures[image.file]
+            if (picture != null) canvas.drawBitmap(picture, null, room, paint) else frame(canvas, unit)
         }
         for (stroke in s.page.strokes) canvas.drawRect(dx + stroke.x, dy + stroke.y, dx + stroke.x + stroke.width, dy + stroke.y + unit, paint)
         for (line in s.page.lines) for (piece in line.pieces) draw(canvas, s, piece, dx + piece.x, dy + piece.y, piece.from in selected)
@@ -135,6 +144,17 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         if (bookmarked) ribbon(canvas, unit)
         for (passage in passages) underline(canvas, passage, unit)
         footer(canvas, s, dx)
+    }
+
+    /** The place of a picture that isn't here yet. */
+    private fun frame(canvas: Canvas, unit: Float) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = unit
+        paint.color = GREY
+        room.inset(unit / 2, unit / 2)
+        canvas.drawRect(room, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = BLACK
     }
 
     private fun draw(canvas: Canvas, s: Sheet, piece: Page.Piece, x: Float, y: Float, inverted: Boolean) {

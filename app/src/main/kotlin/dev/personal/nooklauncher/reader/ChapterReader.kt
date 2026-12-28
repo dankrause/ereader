@@ -46,6 +46,7 @@ class ChapterReader(
         var breakAfter = false
         var linkFrom = -1
         var link = ""
+        var stops = emptyList<Float>()
 
         fun inside(element: Element) = Open(element).also {
             it.italic = italic
@@ -114,7 +115,7 @@ class ChapterReader(
         if (top.hidden) return
         if (c == ' ' || c == '\n' || c == '\r' || c == '\t') {
             if (c == '\n' && top.asTyped && (afterBreak || text.length > begin)) block(afterBreak = true)
-            if (text.length > begin && text[text.length - 1] != ' ') append(' ', top)
+            if (text.length > begin && text[text.length - 1] != ' ' && text[text.length - 1] != Chapter.TAB) append(' ', top)
             return
         }
         // Where a word may break is worked out here, and the other two take no space.
@@ -153,6 +154,11 @@ class ChapterReader(
 
     override fun open(name: String, inside: String, empty: Boolean) {
         if (name == "br") return block(afterBreak = true)
+        // Not HTML: only the articles we write ourselves have these.
+        if (name == "tab") {
+            while (text.length > begin && text[text.length - 1] == ' ') text.setLength(text.length - 1)
+            return append(Chapter.TAB, stack[stack.size - 1])
+        }
         val isBlock = name in BLOCKS
         if (isBlock) block()
         val element = Element(name, attribute(inside, "class")?.split(' ', '\n', '\t')?.filter { it.isNotEmpty() }.orEmpty(), attribute(inside, "id"))
@@ -176,6 +182,7 @@ class ChapterReader(
         css.of(path).forEach { values.putAll(it) }
         attribute(inside, "style")?.let { values.putAll(Css.declarations(it)) }
         if (values.isNotEmpty()) style(o, parent, values, isBlock)
+        if (isBlock && STOPS in inside) o.stops = attribute(inside, STOPS)?.split(',')?.mapNotNull { it.toFloatOrNull() }.orEmpty()
         when (name) {
             "li" -> if (o.bullets && !o.hidden) before = if (stack.lastOrNull { it.element.tag == "ol" || it.element.tag == "ul" }?.element?.tag == "ol") "${++parent.items}. " else "• "
             "td", "th" -> if (text.length > begin) before = "· "
@@ -372,7 +379,7 @@ class ChapterReader(
         val most = WIDTH / 3
         return Block(
             raw.start, kind, align, if (raw.afterBreak) 0f else (o.indent * by).coerceIn(-3f, most), minOf(raw.above * by, MOST_ABOVE) + if (raw.gap) 1f else 0f,
-            (o.left * by).coerceIn(0f, most), (o.right * by).coerceIn(0f, most), if (own) o.lines else 0f, raw.newPage, raw.rule
+            (o.left * by).coerceIn(0f, most), (o.right * by).coerceIn(0f, most), if (own) o.lines else 0f, raw.newPage, raw.rule, o.stops
         )
     }
 
@@ -385,6 +392,7 @@ class ChapterReader(
     }
 
     private companion object {
+        const val STOPS = "data-stops"
         const val NBSP = '\u00a0'
         /** The width of a page in em, for sizes the book gives in percent of it. */
         const val WIDTH = 27f

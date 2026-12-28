@@ -111,8 +111,7 @@ class PartsScreen(
 
     private fun rows(): List<ListRow>? = when (tab) {
         0 -> contents?.let { all ->
-            val current = current(all)
-            all.mapIndexed { i, line -> ListRow(CONTENTS_ROW) { contentsRow(line, i == current) } }
+            contentsRows(host, all, here) { go(it.chapter, it.at) }
         }
         1 -> store.reading(book.key).bookmarks.map { mark ->
             ListRow(MARK_ROW + LINE * lines(mark.text, 2)) { bookmark(mark) }
@@ -121,24 +120,7 @@ class PartsScreen(
         else -> if (store.reading(book.key).words.isEmpty()) emptyList() else sentences?.map { hit -> ListRow(WORD_ROW) { hitRow(host, hit) { go(hit.place.chapter, hit.place.at) } } }
     }
 
-    /** The line of the contents you are in. */
-    private fun current(all: List<ContentsLine>) = all.indexOfLast { it.place.chapter < here.number || it.place.chapter == here.number && it.place.at < maxOf(1, here.page.end) }
-
     private fun lines(text: String, most: Int) = if (text.isEmpty()) 0 else minOf(most, host.lineCount(text, Type.TEXT))
-
-    private fun contentsRow(line: ContentsLine, isHere: Boolean): View {
-        val box = host.column()
-        val row = host.row()
-        val names = host.row()
-        names.addView(host.label(line.title, Type.MEDIUM, bold = isHere), LinearLayout.LayoutParams(-2, -2, 0f).apply { leftMargin = host.dp(16f * minOf(3, line.depth)) })
-        if (isHere) names.addView(host.label("you are here", Type.SMALL, color = GREY), host.size(-2f, -2f).margins(host, left = 8f))
-        row.addView(names, weight())
-        row.addView(host.label("${line.page}", Type.LABEL, color = GREY), host.size(-2f, -2f).margins(host, left = 12f))
-        box.addView(row, host.size(-1f, CONTENTS_ROW - 1))
-        box.addView(host.rule())
-        box.setOnClickListener { go(line.place.chapter, line.place.at) }
-        return box
-    }
 
     private fun bookmark(mark: Mark): View {
         val box = host.column()
@@ -159,7 +141,7 @@ class PartsScreen(
         val top = if (tab == 2) passages.top() else null
         pages = rows.orEmpty().intoPages(if (top == null) ROOM else ROOM - PassageList.TOP)
         // The contents open where you are.
-        if (page < 0) page = if (tab == 0) contents?.let { maxOf(0, current(it)) / (ROOM / CONTENTS_ROW).toInt() } ?: -1 else 0
+        if (page < 0) page = if (tab == 0) contents?.let { maxOf(0, currentLine(it, here)) / (ROOM / CONTENTS_ROW).toInt() } ?: -1 else 0
         if (rows != null) page = page.coerceIn(0, maxOf(0, pages.size - 1))
         val column = host.column()
         top?.let { column.addView(it, host.size(-1f, PassageList.TOP)) }
@@ -186,9 +168,33 @@ class PartsScreen(
     private companion object {
         // In dp: the list, and what is around the lines of text of each kind of row.
         const val ROOM = 484f
-        const val CONTENTS_ROW = 40f
         const val MARK_ROW = 45f
     }
+}
+
+internal const val CONTENTS_ROW = 40f
+
+/** The line of the contents you are in. */
+internal fun currentLine(all: List<ContentsLine>, here: Sheet) = all.indexOfLast { it.place.chapter < here.number || it.place.chapter == here.number && it.place.at < maxOf(1, here.page.end) }
+
+/** The table of contents, with where you are. */
+internal fun contentsRows(host: MainActivity, all: List<ContentsLine>, here: Sheet, onTap: (Place) -> Unit): List<ListRow> {
+    val current = currentLine(all, here)
+    return all.mapIndexed { i, line -> ListRow(CONTENTS_ROW) { contentsRow(host, line, i == current) { onTap(line.place) } } }
+}
+
+private fun contentsRow(host: MainActivity, line: ContentsLine, isHere: Boolean, onTap: () -> Unit): View {
+    val box = host.column()
+    val row = host.row()
+    val names = host.row()
+    names.addView(host.label(line.title, Type.MEDIUM, bold = isHere), LinearLayout.LayoutParams(-2, -2, 0f).apply { leftMargin = host.dp(16f * minOf(3, line.depth)) })
+    if (isHere) names.addView(host.label("you are here", Type.SMALL, color = GREY), host.size(-2f, -2f).margins(host, left = 8f))
+    row.addView(names, weight())
+    row.addView(host.label("${line.page}", Type.LABEL, color = GREY), host.size(-2f, -2f).margins(host, left = 12f))
+    box.addView(row, host.size(-1f, CONTENTS_ROW - 1))
+    box.addView(host.rule())
+    box.setOnClickListener { onTap() }
+    return box
 }
 
 private const val WORD_ROW = 66f
@@ -225,8 +231,8 @@ class MarkScreen(host: MainActivity, private val reader: ReaderScreen, private v
     }
 }
 
-/** Looks for a text in the whole book. */
-class FindScreen(host: MainActivity, private val reader: ReaderScreen, private val open: OpenBook, private val book: Book, private var wanted: String) : Screen(host) {
+/** Looks for a text in the whole book, or in [what] else is being read. */
+class FindScreen(host: MainActivity, private val reader: PagesScreen, private val open: OpenBook, private val title: String, private var wanted: String, private val what: String = "book") : Screen(host) {
     private var hits: List<Hit> = emptyList()
     private var done = false
     private var isStopped = false
@@ -244,7 +250,7 @@ class FindScreen(host: MainActivity, private val reader: ReaderScreen, private v
         line.addView(field, weight(1f, host.dp(ACTION)))
         line.addView(host.mainButton("Find") { search() }, host.size(90f, ACTION).margins(host, left = 10f))
         screen.addView(line, host.size(-1f, ACTION).margins(host, top = 4f))
-        status = host.label("In “${book.title}”", Type.SMALL, color = GREY)
+        status = host.label("In “$title”", Type.SMALL, color = GREY)
         screen.addView(status, host.size(-1f, -2f).margins(host, top = 8f))
         area = FrameLayout(host)
         pager = PagerBar(host) { turn(it) }
@@ -262,7 +268,7 @@ class FindScreen(host: MainActivity, private val reader: ReaderScreen, private v
         done = false
         isStopped = false
         hits = emptyList()
-        status.update("Looking through the book…")
+        status.update("Looking through the $what…")
         open.find(wanted) { found, all ->
             hits = found
             done = all
@@ -279,11 +285,11 @@ class FindScreen(host: MainActivity, private val reader: ReaderScreen, private v
         area.removeAllViews()
         area.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
         val count = when (hits.size) {
-            0 -> "Not in this book"
-            1 -> "Once in this book"
-            else -> if (hits.size >= OpenBook.MOST_HITS) "The first ${hits.size} places" else "${hits.size} places in this book"
+            0 -> "Not in this $what"
+            1 -> "Once in this $what"
+            else -> if (hits.size >= OpenBook.MOST_HITS) "The first ${hits.size} places" else "${hits.size} places in this $what"
         }
-        status.nextUpdate { status.update(if (done) count else "Looking through the book…") }
+        status.nextUpdate { status.update(if (done) count else "Looking through the $what…") }
         pager.nextUpdate { pager.show(page, maxOf(1, pages.size), more = !done) }
     }
 

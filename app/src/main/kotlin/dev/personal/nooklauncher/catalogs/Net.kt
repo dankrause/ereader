@@ -101,7 +101,7 @@ object Net {
     private var fast: Awake? = null
 
     /** Whether the launcher is on screen; set on the main thread. */
-    var inFront = false
+    @Volatile var inFront = false
         set(value) {
             field = value
             // Now, not in 30 seconds: that clock stands still while the Nook sleeps, and the lock would stay all night.

@@ -22,7 +22,9 @@ enum class Rule { NONE, SHORT, FULL }
 class Block(
     val start: Int, val kind: Kind, val align: Align = Align.DEFAULT, val indent: Float = 0f, val above: Float = 0f, val left: Float = 0f, val right: Float = 0f,
     /** The height of a line, in em; 0 is the reader's own. */
-    val lines: Float = 0f, val newPage: Boolean = false, val rule: Rule = Rule.NONE
+    val lines: Float = 0f, val newPage: Boolean = false, val rule: Rule = Rule.NONE,
+    /** For a row of a table: where each column after the first begins. A [Chapter.TAB] in the text goes to the next one. */
+    val stops: List<Float> = emptyList()
 )
 
 class Picture(val file: String, val width: Int, val height: Int)
@@ -84,10 +86,11 @@ class Chapter(
             out.append(text, at, end)
             at = end
         }
-        return out.toString().replace(PICTURE_MARK.toString(), "").trim()
+        return out.toString().replace(PICTURE_MARK.toString(), "").replace(TAB, ' ').trim()
     }
 
     companion object {
         const val PICTURE_MARK = '\uFFFC'
+        const val TAB = '\t'
     }
 }

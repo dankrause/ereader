@@ -124,6 +124,20 @@ class ReaderTest {
         assertEquals("man!”\nNe", ch.passage(ch.text.indexOf("man"), ch.text.indexOf("xt")))
     }
 
+    @Test fun columnsBeginBelowEachOther() {
+        val css = ".r { margin: 0 }"
+        fun row(vararg cells: String) = "<div class='r' data-stops='5,12'>${cells.joinToString("<tab/>")}</div>"
+        val ch = read(row("a", "b c", "${"long words ".repeat(12)}") + row("", "second") + row("much too wide", "x"), css)
+        val lines = Layout(ruler, shape, hyphens).page(ch, 0).lines
+        fun starts(line: Page.Line) = line.pieces.filter { ch.text.getOrNull(it.from - 1) == Chapter.TAB }.map { it.x }
+        assertEquals(listOf(5 * EM, 12 * EM), starts(lines[0]))
+        assertEquals("the next line stays in its column", 12 * EM, lines[1].pieces[0].x)
+        val second = lines.first { ch.text.startsWith("second", it.from) }
+        assertEquals("an empty first cell", 5 * EM, second.pieces[0].x)
+        assertTrue("a wide cell pushes the next one on", starts(lines.last())[0] > 6 * EM)
+        assertEquals("a b c", ch.passage(0, 5))
+    }
+
     @Test fun pagesFollowEachOtherBothWays() {
         val ch = read((1..60).joinToString("") { (if (it % 9 == 0) "<h2>Part $it</h2>" else "") + "<p>${"Extraordinary words of several lengths, number $it. ".repeat(it % 7 + 1)}</p>" })
         val layout = Layout(ruler, shape, hyphens)

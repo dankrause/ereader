@@ -24,8 +24,8 @@ We follow Android’s separation of screens from data, one owner for each piece 
 | --- | --- |
 | (top) | `MainActivity`: the stack of screens and all page-change drawing. `Prefs`: settings. `MainActivity` can’t move, because the status bar app and Android’s choice of home app name it |
 | `books` | The library: `BookStore` (database), `Book`, `Browse` (sorting, filters, search), `Epub`, `Covers`, `Backup`, and its screens |
-| `reader` | Our reader. Without Android: `EpubFile`, `Markup`, `Css`, `ChapterReader` (a file of the book to text), `Layout` (text to pages), `Contents`, `Hyphens`, `Dictionary`. With it: `OpenBook` (the book on its thread), `Faces` (fonts), `PageView`, and its screens |
-| `wikipedia` | Looking words up: `Wikipedia` (the requests; its answers are read without Android) and `SummaryView` |
+| `reader` | Our reader. Without Android: `EpubFile`, `Markup`, `Css`, `ChapterReader` (a file of the book to text), `Layout` (text to pages), `Contents`, `Hyphens`, `Dictionary`. With it: `OpenBook` (the book on its thread), `Faces` (fonts), `PageView`, `PagesScreen` (what reading a book and an article share), and its screens |
+| `wikipedia` | Articles of Wikipedia. Without Android: `PageReader` (a page to the text of an article), `TableWriter`, `Formula`, `ArticleFile` (the text to an EPUB for the reader), `KeptArticle` (the list of them, and which stay). With it: `Wikipedia` (the requests; its answers are read without Android), `Articles` (fetching and keeping), `SummaryView`, and its screens |
 | `catalogs` | OPDS: `Opds` (reading), `Net` (HTTPS and logins), `Downloads`, `Catalogs`, `WebCovers`, and its screens |
 | `web` | `WebApi`, `WebAccess` (on, off, code), `Qr`, and its screen. The page itself is in `assets/web/` |
 | `club` | `Club` (on, off, who is there), `Nearby`, `Members`, `Meeting` (connecting), `Secret` and `Talk` (encryption), `ClubApi` (what a member may ask), `Shelf`, `Circles` and `Together` (reading together), `Written` (your annotations as others may see them), `Mailbox`, `Depot` and `Post` (the online mailbox), and its screens |
@@ -39,7 +39,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 
 - Put code with the feature it belongs to. Move it to `pages`, `system` or `common` when a second user appears, not before.
 - A screen ends in `Screen`. Small screens that belong together share a file ending in `Screens`. A view that one screen uses can stay beside it, in a file ending in `View`.
-- Split a file when it does two jobs. Past about 400 lines, ask whether it does. The longest are `Online` (841), `ReaderScreen` (829), `BookStore` (722), `Club` (633), `VoteScreens` (614), `ClubScreens` (603), `OpenBook` (524) and `TogetherScreens` (504).
+- Split a file when it does two jobs. Past about 400 lines, ask whether it does. The longest are `Online` (841), `PagesScreen` (758), `BookStore` (722), `Club` (647), `VoteScreens` (614), `ClubScreens` (603), `OpenBook` (535) and `TogetherScreens` (504).
 
 ## Layers
 
@@ -48,7 +48,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 3. **`system` and `device`** talk to Android and the Nook.
 
 - Only the top layer uses views. The others never import `pages`, `ui` or a screen.
-- Each piece of data has one owner: books, notes, marks, shelves, tags and what the reader keeps in `BookStore`, settings in `Prefs`, downloads in `Downloads`. Screens ask the owner to change something, then redraw from what it reports.
+- Each piece of data has one owner: books, notes, marks, shelves, tags and what the reader keeps in `BookStore`, settings in `Prefs`, downloads in `Downloads`, articles in `Articles`. Screens ask the owner to change something, then redraw from what it reports.
 - Logic that can do without Android stays without it, so that it can be tested on the computer.
 - The status bar app reaches the launcher in two ways: it opens a page (`LauncherPages`), or asks `WebProvider` about web access, which answers only an app signed with our key.
 
