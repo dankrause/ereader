@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import dev.personal.nooklauncher.MainActivity
 import dev.personal.nooklauncher.catalogs.CatalogPage
 import dev.personal.nooklauncher.pages.SUBTITLE
+import dev.personal.nooklauncher.pages.Tool
 import dev.personal.nooklauncher.pages.addPages
 import dev.personal.nooklauncher.pages.addText
 import dev.personal.nooklauncher.pages.field
@@ -40,8 +41,9 @@ import dev.personal.nooklauncher.ui.rule
 import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.weight
 
-/** Where Wikipedia begins: a search, and the articles you read or saved. */
-class WikipediaScreen(host: MainActivity) : CatalogPage(host) {
+/** Where Wikipedia begins: a search, and the articles you read or saved. [isInside]: opened from an article, with a way back to it. */
+class WikipediaScreen(host: MainActivity, val isInside: Boolean = false) : CatalogPage(host) {
+    override val tool = Tool.WIKIPEDIA
     private var words = ""
     /** The matches of the last search, in place of the lists. */
     private var found: List<Article>? = null
@@ -53,7 +55,7 @@ class WikipediaScreen(host: MainActivity) : CatalogPage(host) {
 
     override fun build(): View {
         val screen = host.page()
-        screen.addView(host.header("Wikipedia", { host.back() }))
+        screen.addView(host.header("Wikipedia", if (isInside) ({ host.back() }) else null))
         val line = host.row()
         field = host.field(words, InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_SEARCH) { search() }
         line.addView(field, weight(1f, host.dp(ACTION)))

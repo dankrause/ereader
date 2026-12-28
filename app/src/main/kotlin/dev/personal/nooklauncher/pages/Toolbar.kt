@@ -5,15 +5,22 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.view.MotionEvent
 import android.view.View
 import dev.personal.nooklauncher.R
 import dev.personal.nooklauncher.device.EInk
 import dev.personal.nooklauncher.ui.BLACK
+import dev.personal.nooklauncher.ui.DIM
 import dev.personal.nooklauncher.ui.WHITE
 import dev.personal.nooklauncher.ui.dp
 
-enum class Tool { LIBRARY, CATALOGS, OPEN_BOOK, CLUB, SETTINGS }
+/** In the order of the bar. One that [isOff] is gray and does nothing yet. */
+enum class Tool(val icon: Int, val isOff: Boolean = false) {
+    LIBRARY(R.drawable.ic_library), WIKIPEDIA(R.drawable.ic_wikipedia), CATALOGS(R.drawable.ic_catalogs), OPEN_BOOK(R.drawable.ic_open_book),
+    FEEDS(R.drawable.ic_feeds, isOff = true), CLUB(R.drawable.ic_friends), SETTINGS(R.drawable.ic_settings)
+}
 
 /**
  * The bar at the bottom of every page. The book button sits in a circle that rises above the bar and runs off the
@@ -21,9 +28,10 @@ enum class Tool { LIBRARY, CATALOGS, OPEN_BOOK, CLUB, SETTINGS }
  */
 @SuppressLint("ViewConstructor")
 class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(context) {
-    private val icons = listOf(R.drawable.ic_library, R.drawable.ic_catalogs, R.drawable.ic_open_book, R.drawable.ic_friends, R.drawable.ic_settings)
-        .map { BitmapFactory.decodeResource(resources, it) }
+    private val tools = Tool.values()
+    private val icons = tools.map { BitmapFactory.decodeResource(resources, it.icon) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val offPaint = Paint().apply { colorFilter = PorterDuffColorFilter(DIM, PorterDuff.Mode.SRC_IN) }
     private var down: Tool? = null
 
     /** The page that is open gets a mark above its icon. */
@@ -45,7 +53,7 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
 
     override fun onDraw(canvas: Canvas) {
         fun d(v: Float) = context.dp(1f) * v
-        val cell = width / 5f
+        val cell = width / tools.size.toFloat()
         val line = d(RISE)
         canvas.drawColor(WHITE)
         paint.color = BLACK
@@ -61,7 +69,7 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
         canvas.drawCircle(width / 2f, middle, d(RADIUS - 0.75f), paint)
         icons.forEachIndexed { i, icon ->
             val y = if (i == Tool.OPEN_BOOK.ordinal) middle else line + d(26.5f)
-            canvas.drawBitmap(icon, (i + 0.5f) * cell - icon.width / 2f, y - icon.height / 2f, paint)
+            canvas.drawBitmap(icon, (i + 0.5f) * cell - icon.width / 2f, y - icon.height / 2f, if (tools[i].isOff) offPaint else paint)
         }
         for (tool in badges) {
             val x = (tool.ordinal + 0.5f) * cell + d(14.5f)
@@ -76,11 +84,11 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val under = Tool.values()[(event.x * 5 / width).toInt().coerceIn(0, 4)]
+        val under = tools[(event.x * tools.size / width).toInt().coerceIn(0, tools.size - 1)]
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> down = under
             MotionEvent.ACTION_CANCEL -> down = null
-            MotionEvent.ACTION_UP -> if (down == under) onTool(under)
+            MotionEvent.ACTION_UP -> if (down == under && !under.isOff) onTool(under)
         }
         return true
     }

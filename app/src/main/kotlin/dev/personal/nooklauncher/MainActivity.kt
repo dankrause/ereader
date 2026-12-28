@@ -42,6 +42,7 @@ import dev.personal.nooklauncher.ui.WRAP
 import dev.personal.nooklauncher.ui.dp
 import dev.personal.nooklauncher.updates.Updates
 import dev.personal.nooklauncher.web.WebAccess
+import dev.personal.nooklauncher.wikipedia.WikipediaScreen
 import kotlin.math.abs
 
 /** The launcher: our status bar on top, the toolbar below, and a stack of screens with Home at the bottom. */
@@ -255,9 +256,11 @@ class MainActivity : Activity() {
     private fun use(tool: Tool) {
         when (tool) {
             Tool.LIBRARY -> if ((stack.last() as? LibraryScreen)?.isWhole != true) goTo(LibraryScreen(this))
+            Tool.WIKIPEDIA -> if ((stack.last() as? WikipediaScreen)?.isInside != false) goTo(WikipediaScreen(this))
             Tool.CATALOGS -> if (stack.last() !is CatalogsScreen) goTo(CatalogsScreen(this))
             Tool.SETTINGS -> if (stack.last() !is SettingsScreen) goTo(SettingsScreen(this))
             Tool.OPEN_BOOK -> BookStore.get(this).current()?.let { read(it) }
+            Tool.FEEDS -> Unit
             Tool.CLUB -> if (stack.last() !is ClubScreen) goTo(ClubScreen(this))
         }
     }

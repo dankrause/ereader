@@ -29,7 +29,7 @@ Not a store, not a general Android launcher for other devices, and no DRM.
 
 ## The screens
 
-The toolbar has, from left to right, Library, Catalogs, the current book, Book club and Settings. The Nook button always returns to Home, and holding it switches the light.
+The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current book, feeds, Book club and Settings. Feeds (RSS and Atom) are only a gray icon so far, which does nothing. The Nook button always returns to Home, and holding it switches the light.
 
 | Screen | What it does |
 | --- | --- |
@@ -38,7 +38,7 @@ The toolbar has, from left to right, Library, Catalogs, the current book, Book c
 | Book details | Read, Finished, shelves and tags, your note, the description, annotations, reading together, removing |
 | Reader | A page of the book. A tap in the middle shows contents, annotations, find, font and size, jumps and the light |
 | Catalogs | Free books from OPDS catalogs, with search, “Get”, and “Get all” for a page |
-| Wikipedia | A search, and the articles you read or saved. It opens from Catalogs, and an article also from the panel in a book |
+| Wikipedia | A search, and the articles you read or saved. An article also opens from the panel in a book |
 | Article | A page of an article, with the same controls as a book, and Contents, Facts and Pictures |
 | Book club | Members, clubs, books read together, and connecting a Nook. A dot on its button means somebody is there |
 | Settings | Device, Reading and General. Web access, lock screen and status bar are under General |

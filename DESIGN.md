@@ -45,7 +45,7 @@ The screen is 536 × 724 dp at 300 pixels per inch, always upright. A dp is 2 pi
 | Page links | 32, with 12 below |
 | Settings | two columns, 32 between; 8 between items, 30 above a heading |
 | Quick settings | 24 above and below, 40 at the sides, lines 8 apart |
-| Toolbar | the book button is a circle of 68, 8 above the bar and 8 off the bottom edge |
+| Toolbar | 7 equal parts, three icons on each side of the book button. That is a circle of 68, 8 above the bar and 8 off the bottom edge |
 
 - 32 dp is 5.4 mm. Android recommends 48 dp and WCAG 2.2 asks for at least 24. Dan chose 32, because it fits more on a page.
 - Reach makes up for small targets. A whole row reacts, the space between two tabs belongs to one of them, and the margin belongs to what is beside it (`MarginReach`). The back arrow reacts on 54 × 62, from the edge of the screen to the title.
@@ -79,7 +79,7 @@ The panel shows 16 grays, all multiples of #111111. The launcher uses four, and 
 | --- | --- | --- |
 | `BLACK` | #000000 | Text, lines, icons, what is on |
 | `GREY` | #333333 | Text that matters less, and cursive headings below the title. Contrast 12.6 to 1 |
-| `DIM` | #AAAAAA | The part of an icon that is off. Never text |
+| `DIM` | #AAAAAA | An icon, or the part of one, that is off. Never text |
 | `WHITE` | #FFFFFF | Every background |
 
 Gray never carries a meaning alone: the battery and the Wi-Fi also say it with their number of black blocks.
@@ -111,6 +111,7 @@ Use these before drawing a new one. Black means on or chosen, everywhere.
 - The Wi-Fi and the battery in the status bar are built from the same blocks, both 14 high. Without a connection the Wi-Fi is gray with a small x in its free corner, never a slash.
 - Only the toolbar, the status bar, the grid and list switch and the delete key of the number pad have icons without a word. A new icon needs one beside it.
 - The bookmark is a black ribbon of 16 × 25 at the top right of a page. A tap on it removes it.
+- A toolbar icon in `DIM` is for something that isn’t there yet (`Tool.isOff`). A tap on it does nothing.
 - The badge is a black dot of 9 dp with a white ring on a toolbar icon (`Toolbar.badges`). It says that something is there, never how much. Only Book club and Settings have one, Settings for a new version.
 - What you marked in a book has a solid line; what only others marked has a dotted one. A box in the margin has the first letter of who wrote a note, two letters when names begin alike, or the number of notes.
 - A passage several people marked appears once, with a name in front of each note. Yours says “You”.

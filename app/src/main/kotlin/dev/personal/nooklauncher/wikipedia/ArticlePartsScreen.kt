@@ -46,7 +46,7 @@ import dev.personal.nooklauncher.ui.weight
 class ArticlePartsScreen(
     host: MainActivity, private val reader: PagesScreen, private val open: OpenBook, private val article: KeptArticle, private val extras: ArticleExtras, private var tab: Int, private val here: Sheet
 ) : Screen(host) {
-    override val tool = Tool.CATALOGS
+    override val tool = Tool.WIKIPEDIA
     private var contents: List<ContentsLine>? = null
     private var page = -1
     private var pages: List<List<ListRow>> = emptyList()
@@ -182,7 +182,7 @@ class ArticlePartsScreen(
 
 /** One picture of an article as large as it fits, with who made it. */
 class PictureScreen(host: MainActivity, private val article: KeptArticle, private val pictures: List<KeptPicture>, private var number: Int) : Screen(host) {
-    override val tool = Tool.CATALOGS
+    override val tool = Tool.WIKIPEDIA
     private lateinit var area: LinearLayout
     private lateinit var pager: PagerBar
 

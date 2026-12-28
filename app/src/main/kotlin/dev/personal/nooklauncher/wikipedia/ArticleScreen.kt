@@ -37,7 +37,7 @@ import dev.personal.nooklauncher.ui.weight
 class ArticleScreen(host: MainActivity, private var article: KeptArticle, private val from: String? = null) : PagesScreen(host) {
     override var open = bookOf(article)
     override val title get() = article.title
-    override val tool = Tool.CATALOGS
+    override val tool = Tool.WIKIPEDIA
     override val part = "Section"
     override val hasOwn = false
     private var extras = Articles.extras(host, article.id)
@@ -192,7 +192,7 @@ class ArticleScreen(host: MainActivity, private var article: KeptArticle, privat
     private fun links(): LinearLayout {
         val line = host.row()
         val all = listOf<Pair<String, () -> Unit>>(
-            "Contents ›" to { parts(0) }, "Facts ›" to { parts(1) }, "Find ›" to { find("") }, "Font and size ›" to { showText() }, "Search Wikipedia ›" to { host.open(WikipediaScreen(host)) }
+            "Contents ›" to { parts(0) }, "Facts ›" to { parts(1) }, "Find ›" to { find("") }, "Font and size ›" to { showText() }, "Search Wikipedia ›" to { host.open(WikipediaScreen(host, isInside = true)) }
         )
         all.forEachIndexed { i, (name, action) ->
             if (i > 0) line.addView(View(host), weight())
