@@ -1,4 +1,4 @@
-package dev.personal.nooklauncher.reader
+package dev.personal.nooklauncher.wikipedia
 
 import dev.personal.nooklauncher.catalogs.Problem
 import org.junit.Assert.assertEquals

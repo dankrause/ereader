@@ -58,6 +58,9 @@ import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.textPainter
 import dev.personal.nooklauncher.ui.update
 import dev.personal.nooklauncher.ui.weight
+import dev.personal.nooklauncher.wikipedia.Article
+import dev.personal.nooklauncher.wikipedia.Wikipedia
+import dev.personal.nooklauncher.wikipedia.addSummary
 
 /**
  * A book, on the whole screen. Swipe or tap the sides to turn the page, tap the middle for the controls, and hold a

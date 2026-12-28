@@ -1,4 +1,4 @@
-package dev.personal.nooklauncher.reader
+package dev.personal.nooklauncher.wikipedia
 
 import android.view.Gravity
 import android.view.View

@@ -1,4 +1,4 @@
-package dev.personal.nooklauncher.reader
+package dev.personal.nooklauncher.wikipedia
 
 import android.annotation.SuppressLint
 import android.content.Context
