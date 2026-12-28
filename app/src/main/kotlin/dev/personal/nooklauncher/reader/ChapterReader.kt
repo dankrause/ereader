@@ -379,7 +379,7 @@ class ChapterReader(
         val most = WIDTH / 3
         return Block(
             raw.start, kind, align, if (raw.afterBreak) 0f else (o.indent * by).coerceIn(-3f, most), minOf(raw.above * by, MOST_ABOVE) + if (raw.gap) 1f else 0f,
-            (o.left * by).coerceIn(0f, most), (o.right * by).coerceIn(0f, most), if (own) o.lines else 0f, raw.newPage, raw.rule, o.stops
+            (o.left * by).coerceIn(0f, most), (o.right * by).coerceIn(0f, most), if (own) o.lines else 0f, raw.newPage, raw.rule, o.stops, raw.afterBreak
         )
     }
 

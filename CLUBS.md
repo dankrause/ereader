@@ -122,7 +122,7 @@ The app detects DRM-protected books and prevents them from being shared. Everyth
 - Club books can be read directly from the club, without being added to the library.
 - A member can manually **add to library**, from the club's pages or the book's details, if the book isn't already there.
 - A club book shows as **Reading now** on the home page when relevant.
-- A launcher setting, on by default, adds **Book club** books to the home screen. It can also be turned off for one club. They show up in the **Up next** section, by shifting the **Up next** section header to the right, over the first book that is not a book club book, and adding the **Book club** header over the first book. Four or more book club books mean no up next header.
+- A setting under “Home and Library”, on by default, adds **Book club** books to the home screen. It can also be turned off for one club. They show up in the **Up next** section, by shifting the **Up next** section header to the right, over the first book that is not a book club book, and adding the **Book club** header over the first book. Four or more book club books mean no up next header.
 
 ## 7. Offline behavior
 E-readers are often offline, so:

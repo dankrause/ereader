@@ -41,7 +41,7 @@ class ReaderScreen(host: MainActivity, val path: String) : PagesScreen(host) {
     private val book: Book? = store.find(path)
     override val open = OpenBook(host, path, book?.language.orEmpty().let { it.isEmpty() || it.startsWith("en", true) })
     override val title get() = book?.title ?: path.substringAfterLast('/')
-    override var own = book?.let { store.reading(it.key).place?.own } ?: false
+    override var own = book?.let { store.reading(it.key).place?.own } ?: prefs.ownStyle
 
     init {
         listenToFailures(open)
@@ -163,7 +163,7 @@ class ReaderScreen(host: MainActivity, val path: String) : PagesScreen(host) {
     // ---------- words and passages ----------
 
     override fun lookedUp(word: String, s: Sheet, range: IntRange) {
-        if (book != null) store.addWord(book, Word(System.currentTimeMillis(), word, s.number, range.first, s.pageNumber))
+        if (book != null && prefs.keepWords) store.addWord(book, Word(System.currentTimeMillis(), word, s.number, range.first, s.pageNumber))
     }
 
     override fun choices(range: IntRange) = listOf(

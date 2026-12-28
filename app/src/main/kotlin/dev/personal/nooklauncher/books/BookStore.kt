@@ -13,6 +13,7 @@ import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.device.LockScreen
 import dev.personal.nooklauncher.device.Pictures
 import dev.personal.nooklauncher.reader.SavedContents
+import dev.personal.nooklauncher.settings.SettingsCopy
 import org.json.JSONArray
 import java.io.File
 import java.util.concurrent.Callable
@@ -145,7 +146,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
     fun current(): Book? = reading(books, clubBooks, clubOpen).current()
 
     /** What comes after it, without those of the clubs. */
-    fun upNext(): List<Book> = current().let { now -> books.upNext().filter { it.path != now?.path && it.key != now?.key } }
+    fun upNext(): List<Book> = current().let { now -> books.upNext(prefs.startedOnly).filter { it.path != now?.path && it.key != now?.key } }
 
     /** Your own copy counts when there are two. */
     private fun reading(own: List<Book>, club: List<Book>, open: Set<String>) = own + club.filter { it.path in open && own.none { mine -> mine.key == it.key } }
@@ -456,6 +457,53 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
     private fun restore(): Boolean {
         if (prefs.restored || !Backup.ready()) return false
         val copy = Backup.read()
+        takeIn(copy)
+        // Only you bring settings back, by hand. Until then they stay in the copy.
+        prefs.foundSettings = copy.settings?.toString()
+        prefs.restored = true
+        val found = copy.books.isNotEmpty() || copy.groups.isNotEmpty() || copy.theirs.isNotEmpty()
+        if (found) Log.i(TAG, "restored ${copy.books.size} books and ${copy.groups.size} shelves and tags from the copy")
+        return found
+    }
+
+    /** Takes the copy in again, for one you put there yourself. What is here stays, but its settings count. [then] says how it went. */
+    fun restoreAgain(then: (String) -> Unit) = worker.execute {
+        val words = try {
+            if (!Backup.ready()) "The storage is in use by a computer. Disconnect the cable first."
+            else if (!Backup.file.isFile) "There is no backup on the storage."
+            else {
+                val copy = Backup.read()
+                takeIn(copy)
+                copy.settings?.let { SettingsCopy.take(context, it) }
+                prefs.restored = true
+                publish()
+                backUp()
+                "Restored: ${count(copy.books.size, "book")}, ${count(copy.groups.size, "shelf or tag", "shelves and tags")}" + if (copy.settings == null) "." else ", settings and feeds. Catalogs with a login need it again."
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "not restored", e)
+            "The backup couldn’t be restored."
+        }
+        main.post { then(words) }
+    }
+
+    private fun count(n: Int, one: String, more: String = "${one}s") = "$n ${if (n == 1) one else more}"
+
+    /** Whether the copy also has your settings, catalogs and feeds. */
+    fun setBackupSettings(on: Boolean) {
+        prefs.backupSettings = on
+        prefs.foundSettings = null
+        work { backUp() }
+    }
+
+    private var copied = ""
+
+    /** After you were in the settings: a new copy, if they are in it and have changed. */
+    fun settingsChanged() {
+        if (prefs.backupSettings) work { if (SettingsCopy.of(context).toString() != copied) backUp() }
+    }
+
+    private fun takeIn(copy: Copy) {
         inTransaction { db ->
             for (group in copy.groups) addLabel(db, group)
             for (one in copy.theirs) saveTheirs(db, one, "ignore")
@@ -475,10 +523,6 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
                 )
             }
         }
-        prefs.restored = true
-        val found = copy.books.isNotEmpty() || copy.groups.isNotEmpty() || copy.theirs.isNotEmpty()
-        if (found) Log.i(TAG, "restored ${copy.books.size} books and ${copy.groups.size} shelves and tags from the copy")
-        return found
     }
 
     private fun backUp() {
@@ -486,7 +530,9 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
             // Never over a copy that hasn't been taken in yet.
             restore()
             if (!prefs.restored || !Backup.ready()) return
-            Backup.write(context, copyOfMine())
+            val copy = copyOfMine()
+            Backup.write(context, copy)
+            copied = copy.settings.toString()
         } catch (e: Exception) {
             // The note itself is saved; the next change or start tries again.
             Log.w(TAG, "could not copy notes and marks", e)
@@ -512,7 +558,7 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
                 )
             )
         }
-        return Copy(all, labels(db), theirs(db))
+        return Copy(all, labels(db), theirs(db), SettingsCopy.of(context))
     }
 
     // ---------- for the web page; not on the main thread ----------

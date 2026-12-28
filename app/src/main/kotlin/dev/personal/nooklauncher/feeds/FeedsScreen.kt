@@ -160,7 +160,7 @@ class FeedsScreen(host: MainActivity) : StoriesPage(host) {
         val screen = host.page()
         add = host.link("Add ›") { host.open(AddFeedScreen(host)) }
         look = host.link(lookWords()) { if (Feeds.looking == null) lookNow() else Feeds.stop() }
-        screen.addView(host.header("Feeds", null, add, host.link("Options ›") { host.open(FeedOptionsScreen(host)) }, look))
+        screen.addView(host.header("Feeds", null, add, host.link("Settings ›") { host.open(FeedOptionsScreen(host, tool)) }, look))
         screen.addView(statusLine(), host.size(-1f, SUBTITLE))
         showLinks()
         screen.addList()
@@ -224,7 +224,7 @@ class FeedsScreen(host: MainActivity) : StoriesPage(host) {
         column.addView(host.label(if (tab == 0) "You have read everything." else if (tab == 1) "You follow no feeds." else "Nothing saved yet.", Type.ROW, bold = true), host.size(-1f, -2f).margins(host, top = 16f))
         column.addText(
             when (tab) {
-                0 -> "Articles you have read stay under Feeds for 30 days."
+                0 -> "Articles you have read stay under Feeds for ${prefs.feedsKeep} days."
                 1 -> "“Add” finds the feeds of a website."
                 else -> "Tap the middle of an article, then “Save”, to keep it with its pictures."
             }, Type.TEXT, 6f, lines = 2

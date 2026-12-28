@@ -12,6 +12,7 @@ import android.util.Log
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.Calendar
 import java.util.Locale
 
 /**
@@ -27,6 +28,9 @@ object LockScreen {
     private const val KEY_COVER_FILE = "nooklauncher_lock_cover_file"
     private const val KEY_LAST = "nooklauncher_lock_last"
     private const val KEY_SHOWN = "nooklauncher_lock_shown"
+    private const val KEY_DAILY = "nooklauncher_lock_daily"
+    /** The day of the picture in [KEY_LAST]. */
+    private const val KEY_DAY = "nooklauncher_lock_day"
 
     /** The stock app shows its own low-battery picture at or below this level, but not for pictures from a file. */
     private const val LOW_BATTERY = 5
@@ -37,6 +41,13 @@ object LockScreen {
 
     fun setShowsCover(context: Context, on: Boolean) {
         Settings.System.putInt(context.contentResolver, KEY_COVERS, if (on) 1 else 0)
+    }
+
+    /** The same picture all day, instead of another one after each sleep. */
+    fun isDaily(context: Context) = Settings.System.getInt(context.contentResolver, KEY_DAILY, 0) == 1
+
+    fun setDaily(context: Context, on: Boolean) {
+        Settings.System.putInt(context.contentResolver, KEY_DAILY, if (on) 1 else 0)
     }
 
     /** The prepared full-screen cover, or null when no book is being read. */
@@ -81,8 +92,10 @@ object LockScreen {
 
     private fun nextImage(context: Context) {
         val images = images()
-        val last = Settings.System.getString(context.contentResolver, KEY_LAST).orEmpty().lowercase(Locale.US)
-        val first = images.indexOfFirst { it.name.lowercase(Locale.US) > last }.coerceAtLeast(0)
+        val last = Settings.System.getString(context.contentResolver, KEY_LAST).orEmpty()
+        val today = Calendar.getInstance().run { get(Calendar.YEAR) * 1000 + get(Calendar.DAY_OF_YEAR) }
+        val stays = isDaily(context) && Settings.System.getInt(context.contentResolver, KEY_DAY, 0) == today
+        val first = turn(images.map { it.name }, last, stays)
         // Normally the first one works. The rest are only tried when a file can't be read.
         for (i in images.indices) {
             val image = images[(first + i) % images.size]
@@ -94,10 +107,18 @@ object LockScreen {
                 null
             } ?: continue
             Settings.System.putString(context.contentResolver, KEY_LAST, image.name)
+            Settings.System.putInt(context.contentResolver, KEY_DAY, today)
             show(context, ready)
             return
         }
         showStock(context)
+    }
+
+    /** Which of the pictures comes after [last], in the order of their names, or [last] itself if it [stays] and is still there. */
+    fun turn(names: List<String>, last: String, stays: Boolean): Int {
+        val before = last.lowercase(Locale.US)
+        val same = if (stays) names.indexOfFirst { it.lowercase(Locale.US) == before } else -1
+        return if (same >= 0) same else names.indexOfFirst { it.lowercase(Locale.US) > before }.coerceAtLeast(0)
     }
 
     /** Pictures with exactly the screen's size are used as they are. Others are scaled to fill it. */

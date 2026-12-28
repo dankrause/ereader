@@ -46,8 +46,7 @@ import dev.personal.nooklauncher.ui.weight
 import okhttp3.HttpUrl
 
 /** Finds the feeds of a website, and has a few to start with. */
-class AddFeedScreen(host: MainActivity) : CatalogPage(host) {
-    override val tool = Tool.FEEDS
+class AddFeedScreen(host: MainActivity, override val tool: Tool? = Tool.FEEDS) : CatalogPage(host) {
     private var typed = ""
     /** The feeds at the last address, in place of the suggestions. */
     private var found: List<FoundFeed>? = null
@@ -89,7 +88,7 @@ class AddFeedScreen(host: MainActivity) : CatalogPage(host) {
             column.addView(host.scriptSection("A few to start with"), host.size(-1f, 38f))
             column.addView(host.rule(), host.size(-1f, 1f).margins(host, top = 6f))
             for (tip in tips) row(column, tip.name, tip.about, tip.address) { Web.one(host, tip.address) }
-            column.addText("Feeds can also be added on the web page, from a phone or computer: Settings, “Web access”.", Type.SMALL, 14f, GREY, 2)
+            column.addText("Feeds can also be added on the web page, from a phone or computer: Settings, “Wi-Fi and web access”.", Type.SMALL, 14f, GREY, 2)
         } else {
             val now = System.currentTimeMillis()
             column.addView(host.rule())
@@ -166,9 +165,8 @@ class AddFeedScreen(host: MainActivity) : CatalogPage(host) {
     }
 }
 
-/** Changes a feed, or removes it. [onMoved] gets its new address. */
-class ChangeFeedScreen(host: MainActivity, private val old: Feed, private val onMoved: (String) -> Unit) : CatalogPage(host) {
-    override val tool = Tool.FEEDS
+/** Changes a feed, or removes it. [onMoved] gets its new address. [below] is how many pages go when the feed does. */
+class ChangeFeedScreen(host: MainActivity, private val old: Feed, override val tool: Tool? = Tool.FEEDS, private val below: Int = 2, private val onMoved: (String) -> Unit) : CatalogPage(host) {
     private lateinit var name: EditText
     private lateinit var address: EditText
     private var getsFull = old.getsFull
@@ -195,8 +193,8 @@ class ChangeFeedScreen(host: MainActivity, private val old: Feed, private val on
         actions.addView(View(host), weight())
         actions.addView(host.confirmButton("Remove", "Tap again to remove") {
             Feeds.remove(old)
-            // Past the page with its articles.
-            host.back(2)
+            // Past the page with its articles, when it was opened from there.
+            host.back(below)
         }, host.size(170f, ACTION))
         screen.addView(actions, host.size(-1f, ACTION).margins(host, top = 22f))
         screen.addText("Removing a feed also removes its articles. The ones you saved stay.", Type.SMALL, 12f, GREY, 2)
@@ -224,31 +222,3 @@ class ChangeFeedScreen(host: MainActivity, private val old: Feed, private val on
     }
 }
 
-/** When to look for new articles, and what to get ahead of time. */
-class FeedOptionsScreen(host: MainActivity) : Screen(host) {
-    override val tool = Tool.FEEDS
-    private lateinit var why: TextView
-
-    override fun build(): View {
-        val screen = host.page()
-        screen.addView(host.header("Feed options", { host.back() }))
-        screen.addView(host.label("When to look for new articles", Type.ROW, bold = true), host.size(-1f, -2f).margins(host, top = 24f))
-        screen.addView(SwapGroup(host, listOf("When I open Feeds", "On every page", "Only when I ask").map { host.textPainter(it) }, listOf(1f, 1f, 1f), prefs.feedsWhen) {
-            prefs.feedsWhen = it
-            why.update(words())
-        }, host.size(-1f, TARGET).margins(host, top = 10f))
-        // The place of two lines, so that nothing below moves.
-        why = host.text(words(), Type.SMALL, 2, color = GREY)
-        screen.addView(why, host.size(-1f, 34f).margins(host, top = 8f))
-        screen.addView(host.label("Reading without Wi-Fi", Type.ROW, bold = true), host.size(-1f, -2f).margins(host, top = 20f))
-        screen.addView(host.offOn("Get pictures ahead of time", "Otherwise they come when you open an article.", prefs.feedsPictures) { prefs.feedsPictures = it }, host.size(-1f, -2f).margins(host, top = 12f))
-        screen.addView(host.offOn("Get full articles ahead of time", "Only for feeds where you turned on full articles.", prefs.feedsFull) { prefs.feedsFull = it }, host.size(-1f, -2f).margins(host, top = 16f))
-        return screen
-    }
-
-    private fun words() = when (prefs.feedsWhen) {
-        Feeds.WHEN_OPENED -> "Looks when you open Feeds, if the last time was more than an hour ago. Never while the Nook sleeps."
-        Feeds.EVERY_PAGE -> "Looks at most every 3 hours, while Wi-Fi is on and you use the Nook, but not while you read. A dot on the icon says that something new is there."
-        else -> "Looks only when you tap “Look now”."
-    }
-}

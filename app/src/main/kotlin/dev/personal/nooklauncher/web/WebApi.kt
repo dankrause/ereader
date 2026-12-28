@@ -5,6 +5,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.books.Backup
 import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.BookStore
@@ -147,7 +148,7 @@ class WebApi(private val context: Context) {
         val storage = Environment.getExternalStorageDirectory()
         val all = JSONArray()
         for (book in books) all.put(describe(book))
-        return JSONObject().put("books", all).put("idle", WebAccess.IDLE_MINUTES)
+        return JSONObject().put("books", all).put("idle", Prefs(context).webIdle).put("addsOnly", Prefs(context).webAddsOnly)
             .put("ready", Backup.ready()).put("status", store.status)
             .put("free", storage.usableSpace).put("total", storage.totalSpace)
             .put("shelves", names(groups, Kind.SHELF)).put("tags", names(groups, Kind.TAG))
@@ -322,6 +323,7 @@ class WebApi(private val context: Context) {
     // ---------- changing ----------
 
     private fun change(what: String, data: JSONObject): Reply {
+        if (!Allowed.change(what, Prefs(context).webAddsOnly)) return HttpServer.error(403, "This Nook only lets a browser add books. You can change that on the Nook, in Settings.")
         when (what) {
             "delete" -> return delete(data)
             "rename" -> return json(JSONObject().put("book", describe(rename(book(data.getString("id")), data.getString("name")))))

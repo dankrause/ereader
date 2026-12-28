@@ -20,8 +20,11 @@ import java.util.concurrent.Executors
 data class TextStyle(
     val font: String, val size: Float, val line: Float, val width: Float, val height: Float, val even: Boolean,
     /** The book's own style instead of plain text. */
-    val own: Boolean
-)
+    val own: Boolean,
+    val hyphens: Boolean = true, val paragraphs: Paragraphs = Paragraphs.BOOK
+) {
+    fun shape() = Shape(width, height, size, line, even, paragraphs)
+}
 
 /** A page ready to be drawn, with everything the screen says about it. Doesn't change. */
 class Sheet(
@@ -91,7 +94,7 @@ class OpenBook(private val context: Context, private val path: String, private v
     private val version by lazy { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }
     /** The patterns are for English; other languages do without. */
     private val hyphens by lazy {
-        if (isEnglish) context.assets.open("reader/hyphens.txt").bufferedReader().useLines { Hyphens(it) } else Hyphens(emptySequence())
+        if (isEnglish) Hyphens.load(context) else Hyphens.NONE
     }
 
     /** What went wrong with the book, on the main thread. */
@@ -148,7 +151,7 @@ class OpenBook(private val context: Context, private val path: String, private v
         val theirs = if (new.own) fonts else emptyMap()
         pens = Pens(face, theirs, new.size)
         drawing = Pens(face, theirs, new.size)
-        layout = Layout(pens, Shape(new.width, new.height, new.size, new.line, new.even), hyphens)
+        layout = Layout(pens, new.shape(), if (new.hyphens) hyphens else Hyphens.NONE)
     }
 
     /** The page with the line a place is in. */

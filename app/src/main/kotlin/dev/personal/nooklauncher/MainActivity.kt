@@ -245,7 +245,7 @@ class MainActivity : Activity() {
     private fun openWeb() {
         if (stack.last() is WebScreen) return closeQuick()
         removeQuick()
-        open(WebScreen(this))
+        open(WebScreen(this, stack.last().tool))
     }
 
     private fun closeQuick() {
@@ -411,6 +411,9 @@ class MainActivity : Activity() {
         if (flashOwed) flashSoon() else EInk.invalidate(area, EInk.AUTO)
     }
 
+    /** Clears what older pages left behind on the panel. */
+    fun flash() = flashSoon()
+
     private fun finish(change: Change) {
         if (pending !== change) return
         pending = null
@@ -435,16 +438,26 @@ class MainActivity : Activity() {
         }
         if (event.action == MotionEvent.ACTION_UP && quick == null) {
             val dx = event.rawX - downX
-            if (abs(dx) > dp(80f) && abs(dx) > 2 * abs(event.rawY - downY)) {
-                // Cancel the touch, so the row under the finger doesn't count it as a tap.
-                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
-                super.dispatchTouchEvent(cancel)
-                cancel.recycle()
+            val dy = event.rawY - downY
+            val isDown = abs(dy) > dp(80f) && abs(dy) > 2 * abs(dx)
+            if (isDown && pageIsUp() && stack.last().swipe(dy / resources.displayMetrics.density)) {
+                cancelTouch(event)
+                return true
+            }
+            if (abs(dx) > dp(80f) && abs(dx) > 2 * abs(dy)) {
+                cancelTouch(event)
                 if (pageIsUp()) stack.last().turn(if (dx < 0) 1 else -1)
                 return true
             }
         }
         return super.dispatchTouchEvent(event)
+    }
+
+    /** So that the row under the finger doesn't count it as a tap. */
+    private fun cancelTouch(event: MotionEvent) {
+        val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+        super.dispatchTouchEvent(cancel)
+        cancel.recycle()
     }
 
     private companion object {

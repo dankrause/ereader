@@ -42,7 +42,7 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 | Article | A page of a Wikipedia article, with the same controls as a book, and Contents, Facts and Pictures |
 | Feeds | New articles of all the websites you follow (RSS and Atom), the feeds one by one, and what you saved. A dot on its button means new articles, if you want it to look by itself |
 | Book club | Members, clubs, books read together, and connecting a Nook. A dot on its button means somebody is there |
-| Settings | Device, Reading and General. Web access, lock screen and status bar are under General |
+| Settings | Everything there is to set, on ten pages: Screen, Wi-Fi and web access, Date and time, Updates and system, Reading, Home and Library, Catalogs, Wikipedia, Feeds, Book club. The first page says how each of them stands |
 | Quick settings | Light, Wi-Fi and web access with a link to its QR code, by a tap on the status bar in any app |
 
 ## Library
@@ -61,6 +61,7 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 - When there are several EPUBs, the launcher picks the one that suits this Nook. “Get all” takes every book in view that you don’t have.
 - Downloads run one at a time into `NOOK/My Files` and never overwrite. A broken one is tried 4 times and goes on where it stopped; without Wi-Fi it waits up to a minute.
 - Below its name, a catalog shows what it says about itself, once you have opened it. Most say nothing, and then their site shows.
+- Books you already have can be left out of lists and searches. Books you get stay in the list until you open it again.
 - Catalog passwords are kept unencrypted in the launcher’s private settings, and go only to the catalog’s own server.
 
 ## The reader
@@ -76,18 +77,20 @@ Books look much as in the Nook’s own reader: the book’s sizes, indents, marg
 | Book’s own style | Also takes the book’s fonts, line spacing, grays and capitals. Off at first, remembered for each book |
 
 - What would float, overlap or sit in columns is left out in both styles.
-- A tap on the outer 30% at either side turns the page, and a tap in the middle shows the controls. Holding a word for 450 ms selects it.
+- A tap on the outer 30% at either side turns the page, or 20% or 40% if you choose that, and a tap in the middle shows the controls. A swipe up or down can set the light, 5% for each 40 dp; it is off at first. Holding a word for 450 ms selects it.
 - After a jump, a way back to the page you came from stays for 10 page turns.
+- Below the text are the chapter and the page, only the page, or nothing, and the time and battery if you want them. Those are of the moment the page was drawn: nothing wakes the Nook for them.
+- In plain text a paragraph can begin as in the book, with an indent, or after a gap. More space than usual in the book, as between two scenes, stays.
 - **Page numbers agree with the Nook’s reader.** Each file of a book counts its compressed size divided by 1,024, rounded up. Wikipedia articles divide by 512, which is about what fits on the screen, as they have more tags than words.
 - **Contents** show the page of every chapter. A place at the start of a chapter is recognized without reading its text, which keeps long books quick.
 - The contents are worked out while you read, the first time a book is open: after the page is shown, one file of the book at a time, so that a tap goes first. That pauses when you leave the page or the Nook sleeps. A book whose own contents have only one line gets them from the headings in its text.
 - They are kept in the launcher’s cache, a small file for each book. They are made again when the book’s file changed, after every installation of the launcher, and when Android cleared the cache. Those of removed books go with the next scan of the library.
-- **Dictionary:** Open English WordNet 2025, packed by `tools/dictionary.py`. Words you look up are kept with their sentence until you remove them.
+- **Dictionary:** Open English WordNet 2025, packed by `tools/dictionary.py`. Words you look up are kept with their sentence until you remove them, unless you turn that off.
 - **Wikipedia:** a button beside Highlight, Add note and Find in book looks the chosen words up in the English Wikipedia. The panel shows the best match, its summary and three others to choose from, because the first is often wrong for names in novels.
   - One request brings all of them, so choosing another needs no connection. Looking something up keeps nothing. “Open article” and “Save for later” do, as described under Wikipedia.
   - Wikipedia sees the words, the Nook’s internet address and the launcher’s version, never the book. Nothing is asked before you tap the button.
   - Without Wi-Fi the panel says so, and offers to turn it on. It then waits up to 25 seconds for the connection.
-- **Hyphenation** uses the TeX patterns, for English only.
+- **Hyphenation** uses the TeX patterns, for English only. It can be turned off.
 - Fonts are packed by `tools/fonts.py`. Licenses are in `app/src/main/assets/reader/Licences.txt`.
 
 ## Wikipedia
@@ -97,8 +100,8 @@ English articles are read like a book, in the reader’s own pages, fonts and co
 - **Opening:** an article becomes a small EPUB, made on the Nook from the page Wikipedia sends. What only works on a website is left out: references, navigation boxes and lists of sources.
 - **Links** show the summary first, with “Open article” and “Save for later”. An opened article takes the place of the one before, with a way back to it, and to the book where it began.
 - **Facts** are the box beside an article. **Tables** whose columns are short stay tables; of the others, each row becomes a block with the names of the columns. **Formulas** become one line of text.
-- **Pictures** come after the text, one at a time, in the size of the screen, and only from Wikimedia’s own servers. That stops when the launcher leaves the screen, and goes on the next time. A picture shows its author and license.
-- **Kept:** what you saved, with its pictures, until you take it off. Of the others the last 50 are listed and the last 10 open without Wi-Fi. One of those is fetched again when it is older than 7 days; a saved one is not.
+- **Pictures** come after the text, one at a time, in the size of the screen, and only from Wikimedia’s own servers. That stops when the launcher leaves the screen, and goes on the next time. A picture shows its author and license. Articles can come without them; then a picture comes when you open its page.
+- **Kept:** what you saved, with its pictures, until you take it off. Of the others the last 50 are listed and the last 10 open without Wi-Fi, or none, 25 or 50. Settings can clear the list; saved ones stay. One of those is fetched again when it is older than 7 days; a saved one is not.
 - The articles and the places in them are in the launcher’s private files, apart from books and notes, and not in the backup.
 - Wikipedia sees which articles and pictures are fetched, the Nook’s internet address and the launcher’s version. It never hears of the book.
 
@@ -108,7 +111,7 @@ Articles of websites you choose, read like a book. No service in between: the No
 
 - **Adding:** the address of a website is enough; the launcher finds its feeds. For one that sends only summaries it tries an article first, and says whether full articles work. The web page takes addresses too, and lists of other feed readers (OPML), and gives you yours.
 - **Looking:** when you open Feeds and the last look is over an hour old. Or on every page of the launcher, at most every 3 hours and with a dot on the icon, or only when you ask. Never in the middle of a book, and never while the launcher is off the screen. Feeds that haven’t changed answer with one line.
-- **New** are the articles you haven’t opened. A feed you just added begins with at most 10 of the last 7 days. The newest 50 of a feed are kept, for 30 days after it stopped sending them; saved ones stay until you take them off.
+- **New** are the articles you haven’t opened. A feed you just added begins with at most 10 of the last 7 days. The newest 50 of a feed are kept, for 30 days after they came once it stopped sending them, or 7, 14 or 90; saved ones stay until you take them off.
 - **Summaries** offer the full article. The launcher then fetches its web page and takes the text out of it, without menus and advertising. It can do that always for a feed. When the website refuses, or the page has hardly any text, the summary stays, with a code to open the page on a phone. On 2026-12-28 most of 57 real pages and feeds gave their text; the New York Times, Wall Street Journal, Economist, Phys.org and Atlantic refused.
 - **Links** show where they lead. The page behind one can be opened as an article too, or saved for later. English Wikipedia shows its summary first.
 - **Pictures** come when you open an article, and those of saved ones by themselves. Pictures and full articles of new ones can come ahead of time, for reading without Wi-Fi.
@@ -174,7 +177,7 @@ For friends who are never online at the same time, annotations, invitations and 
 - The pass is built into the launcher, so nobody needs an account. The launcher remembers it, because builds from GitHub come without. With another pass, every Nook needs a new build from Dan’s computer.
 - **Somebody far away:** “Write an invitation” on the web page makes a text to send to one person. It works once, for 14 days, for whoever uses it first.
 - There is one page for each member and each book read together. A book goes in only when somebody asks for it or was invited to read it.
-- Turn it off in Book club, under “Account and settings”.
+- Turn it off in Settings, under Book club.
 
 | Limit | Value |
 | --- | --- |
@@ -190,26 +193,32 @@ The mailbox is part of the function in `service/`, at the same address as the cl
 ## Web access
 
 - A web page for your own Wi-Fi: add, download, rename and delete books, and edit notes, marks, shelves and tags. It is plain HTTP, so others on the same network could read along.
-- It runs on port 8080, or up to 8089, and turns off after 15 minutes without use.
+- It runs on port 8080, or up to 8089, and turns off after 15 minutes without use, or 5, 30 or 60.
+- A browser can be limited to adding books and taking copies. The Nook itself refuses the rest (`Allowed`), and the page leaves it out.
 - The four-digit code is new each time. Five wrong ones bring another code, twenty turn web access off.
 - Uploads are written beside the library first and renamed when they are whole and readable.
 
 ## Status bar app
 
 - A separate system app that owns the real status bar, so it also shows over other apps. The stock bar is a service of `com.nook.partner`, which is only disabled.
+- It shows the time, or the day and the time. Settings of the launcher that it follows are in Android’s system settings.
 - A tap opens the quick settings. Holding the Nook button switches the light, through `LightActivity` in this app.
 - It also ends the boot logo and prepares the next lock screen picture after each wake.
 - `tools/install-bar.sh` installs it, `tools/remove-bar.sh` goes back to the stock bar. Both restart the Nook.
 
 ## Lock screen
 
-- It shows either the pictures in the `Lock screens` folder in turn, by name, or the cover of the current book, in 16 grays.
+- It shows either the pictures in the `Lock screens` folder in turn, by name, a new one each time or each day, or the cover of the current book, in 16 grays.
 - Any size works; 1072 × 1448 fits exactly. If the folder is missing, it is created with the 8 stock pictures.
 - At 5% battery or less the stock low-battery picture shows instead.
 
 ## Backup
 
-`Nook Launcher/Notes and marks.json` on the storage is written after each change. It holds what can’t be rebuilt: notes, marks, shelves, tags and what the reader keeps. A launcher that starts without data reads it back once. Settings, catalogs, feeds and saved articles are not in it.
+`Nook Launcher/Notes and marks.json` on the storage is written after each change. It holds what can’t be rebuilt: notes, marks, shelves, tags and what the reader keeps. A launcher that starts without data reads it back once.
+
+- “Settings and feeds too” adds the settings, catalogs and feeds. It is off at first. The file lies open on the storage, so only the settings named in `SettingsCopy` go in, and catalogs without their logins. Accounts, members and keys never do.
+- Settings come back only by hand, with “Restore from the backup”. Until then a new launcher keeps what it found in the file. Restoring adds the notes, catalogs and feeds that are missing, and takes the settings of the file.
+- Saved articles are not in it.
 
 ## Updates
 
@@ -230,10 +239,11 @@ The launcher and the status bar app update themselves over Wi-Fi, from the relea
 - Home gives about 60% of the page to “Reading now”, with a big cover. “Up next” is one lighter row without paging.
 - The book button is larger than the others, in a circle that rises above the toolbar and runs off the edge of the screen.
 - Settings headings are plain bold, not cursive, and Settings use two columns.
+- All settings are in one place. Catalogs, Wikipedia, Feeds, Book club and the reader lead to their page there, and its arrow leads back to where you came from. No settings page has only one item.
 - Letter groups, instead of an A to Z page or all 26 letters.
 - The status bar has no settings or light icon. A tap opens the quick settings.
 - The lock screen shows pictures from a folder, or the current book’s cover.
-- The reader doesn’t have too many settings.
+- The reader doesn’t have too many settings. More of them are in Settings, under Reading.
 - The web page has a modern Android look, not the launcher’s.
 - The online mailbox runs in Dan’s Firebase project, so that friends need no account of their own.
 - Books open only in our own reader. The switch to the stock one went in version 0.57.
@@ -247,7 +257,6 @@ Ideas with no code, and what still has to be tried. What gets built moves up int
 | Area | What is missing | Notes |
 | --- | --- | --- |
 | Settings | Our own list of Wi-Fi networks | “Choose network” opens the stock page today |
-| Settings | Backup and restore of settings, shelves, tags and catalogs | One file, without passwords. Restoring is only ever started by hand. Shelves and tags are already in the notes backup |
 | Settings | Library folders and text size of the launcher |  |
 | Lock screen | Passcode | The stock status bar used to show it; ours doesn’t |
 | Home | Opening other apps, and shortcuts to clear the screen or sleep |  |

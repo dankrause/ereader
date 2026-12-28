@@ -21,6 +21,7 @@ import dev.personal.nooklauncher.pages.hideKeyboard
 import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.page
 import dev.personal.nooklauncher.pages.showKeyboard
+import dev.personal.nooklauncher.settings.CatalogOptionsScreen
 import dev.personal.nooklauncher.ui.ACTION
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.PagerBar
@@ -51,7 +52,7 @@ abstract class CatalogPage(host: MainActivity) : Screen(host) {
     @Volatile private var ticket = 0
     private var busy = false
 
-    override val tool: Tool = Tool.CATALOGS
+    override val tool: Tool? = Tool.CATALOGS
 
     /** The status line when nothing is loading. */
     protected open fun quiet() = ""
@@ -130,7 +131,7 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
 
     override fun build(): View {
         val screen = host.page()
-        screen.addView(host.header("Catalogs", null, host.link("Add ›") { host.open(CatalogEditScreen(host, null)) }))
+        screen.addView(host.header("Catalogs", null, host.link("Settings ›") { host.open(CatalogOptionsScreen(host, tool)) }, host.link("Add ›") { host.open(CatalogEditScreen(host, null)) }))
         screen.addView(statusLine(), host.size(-1f, SUBTITLE))
         list = FrameLayout(host)
         pager = PagerBar(host) { turn(it) }
@@ -180,7 +181,7 @@ class CatalogsScreen(host: MainActivity) : CatalogPage(host) {
 }
 
 /** Adds or changes a catalog. */
-class CatalogEditScreen(host: MainActivity, private val old: Catalog?) : CatalogPage(host) {
+class CatalogEditScreen(host: MainActivity, private val old: Catalog?, override val tool: Tool? = Tool.CATALOGS) : CatalogPage(host) {
     private lateinit var name: EditText
     private lateinit var url: EditText
     private lateinit var user: EditText

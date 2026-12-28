@@ -192,6 +192,12 @@ object Feeds {
         return new.size
     }
 
+    /** Feeds from the backup that you don't follow here. */
+    fun takeBack(feeds: List<Feed>) {
+        change { all -> feeds.filter { all.feed(it.address) == null }.let { new -> if (new.isEmpty()) all else all.copy(feeds = all.feeds + new, looked = 0) } }
+        tell()
+    }
+
     /** Keeps what a feed sent: first the texts, then the list that names them. */
     private fun take(found: FoundFeed, now: Long) {
         val before = shelf.of(shelf.feed(found.address) ?: return).associateBy { it.id }
@@ -277,7 +283,7 @@ object Feeds {
                 if (one.found != null) take(one.found, now)
                 one.problem?.let { problem -> change { all -> all.changeFeed(one.feed.address) { it.copy(problem = problem) } } }
             }
-            if (came.any { it.problem != null }) change { it.copy(looked = now).shortened(now) }
+            if (came.any { it.problem != null }) change { it.copy(looked = now).shortened(now, prefs.feedsKeep) }
             clean()
             main.post {
                 isEnding = false

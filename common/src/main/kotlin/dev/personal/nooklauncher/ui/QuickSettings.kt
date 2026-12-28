@@ -119,7 +119,8 @@ private class LightWatch(private val context: Context, private val onChange: () 
     override fun onChange(selfChange: Boolean) = onChange()
 }
 
-private fun lightText(context: Context) = Frontlight.percent(context).let { if (it == 0) "Off" else "$it%" }
+/** "35%", or "Off". */
+fun lightText(context: Context) = Frontlight.percent(context).let { if (it == 0) "Off" else "$it%" }
 
 /** The level of the light in steps of 5 percent, down to off. */
 @SuppressLint("ViewConstructor")

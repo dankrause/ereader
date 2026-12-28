@@ -30,6 +30,8 @@ class CatalogTest {
         assertEquals("The Idiot", owned.find(entry("Idiot", "Fyodor Dostoevsky"))?.title)
         assertNull(owned.find(entry("Emma", "Someone Else")))
         assertNull(owned.find(Entry("Emma")))
+        assertEquals("as in Gutenberg's lists", emma, owned.find(Entry("Emma", text = "Jane Austen", page = "https://www.gutenberg.org/ebooks/158.opds")))
+        assertNull(owned.find(Entry("Emma", text = "75270 downloads", page = "https://www.gutenberg.org/ebooks/158.opds")))
     }
 
     @Test fun picksThePlainEpubWithPictures() {

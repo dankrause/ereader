@@ -40,6 +40,7 @@ class ShelfTest {
             Story("", "old page", "", "", "", StoryKind.FETCHED, found = 0)
         )
         assertEquals(listOf("in the feed", "gone and saved", "gone lately"), start.copy(stories = stories).shortened(now).stories.map { it.id })
+        assertEquals(listOf("in the feed", "gone and saved"), start.copy(stories = stories).shortened(now, 7).stories.map { it.id })
     }
 
     @Test fun removingAFeedKeepsWhatYouSaved() {

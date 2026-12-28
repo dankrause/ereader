@@ -62,7 +62,7 @@ git tag -a v1.2 && git push origin v1.2
 ```
 
 The release holds both APKs and `update.json`. The launcher looks there once a day while it is on screen, or with "Look now" under
-Settings, General, "Versions and updates". Android's own installer puts the launcher
+Settings, "Updates and system". Android's own installer puts the launcher
 in place, which needs "Unknown sources" in Android's security settings. Only a new status bar needs root, and restarts the Nook.
 
 - The secret `SIGNING_KEY` of the repository is `~/.android/debug.keystore` in base64. GitHub never shows it again, so keep
@@ -84,7 +84,7 @@ Clubs need an account at a service of our own, `service/`. The launcher knows on
 Behind it is a Firebase project with one function, `api`, which keeps accounts, clubs and books.
 Nooks never talk to Firebase, and nothing about the project is in the launcher.
 
-Nobody can make an account without a code from a member (Book club, "Account and settings", "Codes for new people"). An account
+Nobody can make an account without a code from a member (Settings, "Book club", Account, "Codes for new people"). An account
 that was made directly at Firebase gets nothing. The very first person uses `FIRST_CODE`, which works once.
 
 To set it up, once:

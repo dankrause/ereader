@@ -204,7 +204,7 @@ class PictureScreen(host: MainActivity, private val article: KeptArticle, privat
     }
 
     /** The one in view may still be on its way. */
-    private fun watch() = Articles.watch(host, article.id) { if (it == pictures.getOrNull(number)?.name) fetch { found -> host.change(area) { draw(found) } } }
+    private fun watch() = Articles.watch(host, article.id, isAsked = true) { if (it == pictures.getOrNull(number)?.name) fetch { found -> host.change(area) { draw(found) } } }
 
     override fun onReturn() = watch()
 

@@ -11,6 +11,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
@@ -18,7 +19,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import dev.personal.nooklauncher.common.R
 import dev.personal.nooklauncher.device.EInk
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 /** Our own bar: time, Wi-Fi strength and battery. Each part updates on its own. A tap anywhere is for the [QuickSettings]. */
 @SuppressLint("ViewConstructor")
@@ -67,7 +70,7 @@ class StatusBar(context: Context, onLibrary: (() -> Unit)?, onTap: () -> Unit) :
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(WHITE)
         setPadding(context.dp(PAGE), 0, context.dp(PAGE), 0)
-        addView(time, context.size(76f, -1f))
+        addView(time, context.size(if (showsDay(context)) WITH_DAY else TIME, -1f))
         if (onLibrary != null) addView(context.button("Library", onLibrary), context.size(-2f, 28f).margins(context, 8f))
         addView(View(context), weight())
         addView(wifi, context.size(18.5f, -1f))
@@ -103,7 +106,12 @@ class StatusBar(context: Context, onLibrary: (() -> Unit)?, onTap: () -> Unit) :
     }
 
     fun refresh() {
-        time.set(DateFormat.getTimeFormat(context).format(Date()))
+        val withDay = showsDay(context)
+        val width = context.dp(if (withDay) WITH_DAY else TIME)
+        if (time.layoutParams.width != width) time.layoutParams = time.layoutParams.apply { this.width = width }
+        val now = Date()
+        val day = if (withDay) SimpleDateFormat("EEE, MMM d, ", Locale.US).format(now) else ""
+        time.set(day + DateFormat.getTimeFormat(context).format(now))
         wifi.refresh()
     }
 
@@ -112,6 +120,19 @@ class StatusBar(context: Context, onLibrary: (() -> Unit)?, onTap: () -> Unit) :
         battery.set((level + 19) / 20)
         val plugged = if (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0) View.VISIBLE else View.INVISIBLE
         if (charging.visibility != plugged) charging.visibility = plugged
+    }
+
+    companion object {
+        private const val TIME = 76f
+        private const val WITH_DAY = 160f
+        /** A system setting, because both apps draw this bar. */
+        private const val KEY_DAY = "nooklauncher_bar_day"
+
+        fun showsDay(context: Context) = Settings.System.getInt(context.contentResolver, KEY_DAY, 0) == 1
+
+        fun setShowsDay(context: Context, on: Boolean) {
+            Settings.System.putInt(context.contentResolver, KEY_DAY, if (on) 1 else 0)
+        }
     }
 }
 

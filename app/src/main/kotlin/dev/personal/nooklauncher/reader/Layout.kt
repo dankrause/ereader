@@ -10,7 +10,7 @@ interface Ruler {
 }
 
 /** The room for the text in pixels, and the reader's text settings. [em] is the size of the font, [line] the height of a line. */
-data class Shape(val width: Float, val height: Float, val em: Float, val line: Float, val even: Boolean)
+data class Shape(val width: Float, val height: Float, val em: Float, val line: Float, val even: Boolean, val paragraphs: Paragraphs = Paragraphs.BOOK)
 
 /** What is on one page, from [start] up to [end] in the text of the chapter. Doesn't change once it is made. */
 class Page(val start: Int) {
@@ -56,6 +56,15 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
     private fun width(ch: Chapter, c: Char, look: Int): Float {
         chars[0] = c
         return ruler.width(chars, 1, ch, look)
+    }
+
+    private var usualOf: Chapter? = null
+    private var usual = 0f
+
+    private fun above(ch: Chapter, block: Int): Float {
+        if (usualOf !== ch) usual = shape.paragraphs.usual(ch)
+        usualOf = ch
+        return shape.paragraphs.above(ch, block, usual)
     }
 
     private var spaceOf: Chapter? = null
@@ -107,7 +116,7 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
             val left = b.left * shape.em
             val width = maxOf(shape.width - left - b.right * shape.em, shape.width / 3)
             if (isStart) {
-                var above = b.above * shape.em
+                var above = above(ch, block) * shape.em
                 if (b.rule != Rule.NONE) above = maxOf(above, if (b.stops.isEmpty()) shape.line else shape.line * ROWS)
                 // At the top of a page the space would only look like a mistake, except where a chapter or a forced page begins.
                 if (y > 0 || (at == 0 || b.newPage) && b.kind != Kind.PICTURE || b.rule != Rule.NONE && at > start) {
@@ -131,7 +140,7 @@ class Layout(private val ruler: Ruler, private val shape: Shape, private val hyp
             } else {
                 var first = isStart
                 while (at < end && at < until) {
-                    val next = line(ch, at, end, width, if (first) b.indent * shape.em else column(ch, b, at), b)
+                    val next = line(ch, at, end, width, if (first) shape.paragraphs.indent(ch, block) * shape.em else column(ch, b, at), b)
                     val h = lineHeight(ch, b)
                     if (y + h > height && at > start) return full(at)
                     place(ch, page, b, left, y, h)

@@ -161,7 +161,7 @@ class CheckMailScreen(host: MainActivity) : FormPage(host) {
     }
 }
 
-/** Your account, and what this Nook does with it. */
+/** Your account. What this Nook does with it is in [dev.personal.nooklauncher.club.ClubOptionsScreen]. */
 class AccountScreen(host: MainActivity) : LivePage(host) {
     override val title = "Account"
     override fun words() = Online.account.email + if (Online.isIn) " · confirmed" else ""
@@ -194,8 +194,6 @@ class AccountScreen(host: MainActivity) : LivePage(host) {
         val blocked = Online.me?.blocked.orEmpty()
         person("Blocked people", if (blocked.isEmpty()) "Nobody" else namesText(blocked.map { it.name }, 4), ROW) { if (blocked.isNotEmpty()) end(host.link("Open ›") { host.open(BlockedScreen(host)) }) }
         addView(host.rule())
-        choice("Exchange online", "When Wi-Fi is on, also while you read", Online.isOn, 20f) { Online.isOn = it }
-        choice("Club books on the home page", "In front of “Up next”", prefs.clubsHome, 18f) { prefs.clubsHome = it }
         grey("What your clubs have stays there when you sign out: your annotations, votes and progress.", 28f)
         bottom(host.confirmButton("Sign out on this Nook", "Tap again to sign out") {
             Online.signOut()

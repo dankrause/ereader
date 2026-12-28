@@ -116,6 +116,9 @@ const load = async () => { take(await ask('library', null, 30000)); setMode('in'
 const change = (what, data) => attempt(async () => { take(await ask(what, data)); draw(); });
 const byId = (id) => lib && lib.books.find((b) => b.id === id);
 
+/** Whether the Nook lets a browser change things, and not only add books. */
+const free = () => !lib.addsOnly;
+
 function put(book, oldId = book.id) {
   const books = lib.books.filter((b) => b.id !== oldId && b.id !== book.id);
   take({ ...lib, books: [book, ...books] });
@@ -276,7 +279,7 @@ function booksPage() {
     iconButton('close', 'Clear search', () => { words = ''; draw(); $('words').focus(); }));
   field.lastChild.hidden = !words;
   const title = place.name || 'Books';
-  const change = place.kind && iconButton('edit', `Edit ${place.kind}`, () => editGroup(place.kind, place.name));
+  const change = place.kind && free() && iconButton('edit', `Edit ${place.kind}`, () => editGroup(place.kind, place.name));
   const top = wide.matches
     ? h('div.top', null, place.kind && iconButton('back', 'Back to shelves', () => go('#/shelves')), h('h1.title.cut', null, title), change, field)
     : [place.kind ? h('header.bar', null, iconButton('back', 'Back to shelves', () => go('#/shelves')), h('h1.grow.cut', null, title), change) : h('h1.sr', null, title), h('div.row', null, field)];
@@ -389,11 +392,11 @@ function table(books) {
 function deeds() {
   const books = () => [...picked].map(byId).filter(Boolean);
   return [
-    ['shelf', wide.matches ? 'Add to shelf' : 'Shelf', () => chooseGroups('shelf', books())],
-    ['tag', 'Tag', () => chooseGroups('tag', books())],
+    free() && ['shelf', wide.matches ? 'Add to shelf' : 'Shelf', () => chooseGroups('shelf', books())],
+    free() && ['tag', 'Tag', () => chooseGroups('tag', books())],
     ['down', 'Download', () => download(books())],
-    ['trash', 'Delete', () => askDelete(books()), true],
-  ];
+    free() && ['trash', 'Delete', () => askDelete(books()), true],
+  ].filter(Boolean);
 }
 
 function pickedBar() {
@@ -420,7 +423,7 @@ function bookPage(book) {
 function bookParts(book) {
   const groups = [...book.shelves.map((n) => ['shelf', n]), ...book.tags.map((n) => ['tag', n])];
   const state = book.state !== 'unread' && h('span.pill.' + book.state, null, FILTERS[book.state]);
-  const area = wide.matches && h('textarea', { id: 'note', placeholder: 'Write a note', value: book.note, oninput() { keep.hidden = this.value === book.note; } });
+  const area = wide.matches && h('textarea', { id: 'note', placeholder: free() ? 'Write a note' : 'Nothing here yet.', value: book.note, readOnly: !free(), oninput() { keep.hidden = this.value === book.note; } });
   if (area) area.defaultValue = book.note;
   const keep = h('button.btn.text', { hidden: true, onclick: () => change('note', { id: book.id, note: area.value }).then((ok) => ok && toast('Note saved')) }, 'Save');
   return [
@@ -428,14 +431,14 @@ function bookParts(book) {
     h('div.head', null, cover(book), h('div.grow', null, state, h('h1', null, book.title), h('div.dim', null, book.authors), book.series && h('div.dim', null, book.series), h('div.dim', null, openedText(book)))),
     h('div.acts', null,
       h('a.act', { href: '/api/file/' + book.id, download: book.file }, icon('down'), 'Download'),
-      h('button.act', { onclick: () => askRename(book) }, icon('edit'), 'Rename'),
-      h('button.act.bad', { onclick: () => askDelete([book]) }, icon('trash'), 'Delete')),
-    h('label.done', null, 'Finished', h('input.switch', { type: 'checkbox', role: 'switch', checked: book.state === 'finished', onchange() { change('finished', { id: book.id, on: this.checked }).then((ok) => { if (!ok) this.checked = !this.checked; }); } })),
-    h('section', null, h('div.sec', null, h('h2', null, 'Shelves and tags')), h('div.wrap', null,
+      free() && h('button.act', { onclick: () => askRename(book) }, icon('edit'), 'Rename'),
+      free() && h('button.act.bad', { onclick: () => askDelete([book]) }, icon('trash'), 'Delete')),
+    free() && h('label.done', null, 'Finished', h('input.switch', { type: 'checkbox', role: 'switch', checked: book.state === 'finished', onchange() { change('finished', { id: book.id, on: this.checked }).then((ok) => { if (!ok) this.checked = !this.checked; }); } })),
+    (free() || groups.length > 0) && h('section', null, h('div.sec', null, h('h2', null, 'Shelves and tags')), h('div.wrap', null,
       groups.map(([kind, name]) => h('button.chip', { onclick: () => go(link(kind, name)) }, icon(kind, 18), h('span.cut', null, name))),
-      h('button.chip', { onclick: () => chooseGroups(null, [book]) }, icon('add', 18), groups.length ? 'Change' : 'Add'))),
+      free() && h('button.chip', { onclick: () => chooseGroups(null, [book]) }, icon('add', 18), groups.length ? 'Change' : 'Add'))),
     area ? h('section', null, h('div.sec', null, h('h2', null, h('label', { htmlFor: 'note' }, 'My note')), keep), area)
-      : h('section', null, h('div.sec', null, h('h2', null, 'My note'), button(book.note ? 'Edit' : 'Add', () => editNote(book), '.text')), h('p.note' + (book.note ? '' : '.dim'), null, book.note || 'Nothing here yet.')),
+      : h('section', null, h('div.sec', null, h('h2', null, 'My note'), free() && button(book.note ? 'Edit' : 'Add', () => editNote(book), '.text')), h('p.note' + (book.note ? '' : '.dim'), null, book.note || 'Nothing here yet.')),
     h('dl', null, [['File', book.file], ['Folder', book.folder], ['Size', sizeText(book.size)], ['Added', new Date(book.added).toLocaleDateString()]].map(([a, b]) => h('div', null, h('dt', null, a), h('dd', null, b)))),
   ];
 }
@@ -457,8 +460,8 @@ function shelvesPage() {
     h('div.shelves', null, lib.shelves.map((name) => {
       const mine = books('shelves', name);
       return h('a.shelf', { href: link('shelf', name) }, h('div.stack', null, mine.slice(0, 3).map((b) => cover(b))), h('div', null, h('div.cut.t', null, name), h('div.a', null, count(mine.length))));
-    }), h('button.shelf.new', { onclick: () => newGroup('shelf') }, icon('add', 28), 'New shelf')),
-    h('section.tags', null, h('div.sec', null, h('h2', null, 'Tags'), button('New tag', () => newGroup('tag'), '.text', 'add')),
+    }), free() && h('button.shelf.new', { onclick: () => newGroup('shelf') }, icon('add', 28), 'New shelf')),
+    h('section.tags', null, h('div.sec', null, h('h2', null, 'Tags'), free() && button('New tag', () => newGroup('tag'), '.text', 'add')),
       lib.tags.length ? h('div.wrap', null, lib.tags.map((name) => h('button.chip', { onclick: () => go(link('tag', name)) }, icon('tag', 18), h('span.cut', null, name), h('small', null, String(books('tags', name).length)))))
         : h('p.dim', null, 'No tags yet.')),
   ];
@@ -472,8 +475,7 @@ function nookPage() {
     h('section.group', null,
       line('clock', 'Web access turns off by itself', `After ${lib.idle} minutes without use`),
       line('down', 'Notes and marks', 'Your notes, finished marks, shelves and tags in one file', h('a.icon.tonal', { href: '/api/backup', download: '', 'aria-label': 'Download notes and marks' }, icon('down')))),
-    feedSection(),
-    clubSection(),
+    free() ? [feedSection(), clubSection()] : h('p.dim', null, 'You can add books and take copies here. To change more, allow it on the Nook: Settings, “Wi-Fi and web access”.'),
     button('Turn off web access', () => attempt(async () => { await ask('off', {}); setMode('off'); }), '.big', 'power'),
     h('p.dim', null, 'Web access keeps the Nook awake and uses its battery. To turn it on again, use Settings on the Nook.'))];
 }
@@ -549,7 +551,7 @@ function clubSection() {
   const fill = () => box.replaceChildren(...(!club ? [h('p.dim', null, 'Looking…')] : club.mailbox ? friends() : off()));
   const failed = (e) => { if (e instanceof Gone) setMode('lost'); else toast(e.message); };
   const title = () => h('b', null, 'Connect with a Nook far away');
-  const off = () => [title(), h('p.dim', null, 'The online mailbox is off. You can turn it on on the Nook: Book club, “Nooks nearby”, “Online mailbox”.')];
+  const off = () => [title(), h('p.dim', null, 'The online mailbox is off. You can turn it on on the Nook: Settings, “Book club”.')];
   const friends = () => {
     const text = h('textarea', { readOnly: true, hidden: true, 'aria-label': 'Your invitation' });
     const copy = button('Copy', async () => {
@@ -768,8 +770,8 @@ const shelveAdded = () => chooseGroups('shelf', queue.filter((u) => u.state === 
 
 function addingPage() {
   const t = totals();
-  const shelve = button('Put on a shelf', shelveAdded, '', 'shelf');
-  shelve.disabled = !t.done;
+  const shelve = free() && button('Put on a shelf', shelveAdded, '', 'shelf');
+  if (shelve) shelve.disabled = !t.done;
   return [h('header.bar', null, iconButton('back', 'Back to books', () => go('#/')), h('h1.grow', null, 'Adding books')),
     queue.length ? h('section.total', null, h('h2', { 'aria-live': 'polite' }, t.title), t.text, h('progress.thick', { max: 100, value: t.part, 'data-total': true, 'aria-label': 'All books' }))
       : h('div.empty', null, h('h2', null, 'Nothing to add'), 'Choose EPUB files from this device.'),
@@ -785,7 +787,7 @@ function drawUploads() {
   const t = totals();
   const y = box.scrollTop;
   box.replaceChildren(h('div.bar', null, h('div.grow', null, h('h2', { 'aria-live': 'polite' }, t.title), h('div.dim', null, t.text)),
-    t.done > 0 && !sending() && iconButton('shelf', 'Put on a shelf', shelveAdded),
+    t.done > 0 && free() && !sending() && iconButton('shelf', 'Put on a shelf', shelveAdded),
     iconButton('close', sending() ? 'Hide' : 'Close', () => { hidden = true; if (!sending()) queue = queue.filter((u) => u.state === 'have'); draw(); })), uploadList());
   box.scrollTop = y;
 }

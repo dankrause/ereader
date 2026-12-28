@@ -17,10 +17,10 @@ import dev.personal.nooklauncher.ui.pageCount
 import dev.personal.nooklauncher.ui.rule
 import org.json.JSONObject
 
-private fun InClubPage.leaveButton(host: MainActivity, clubId: String) = host.confirmButton("Leave the club", "Tap again to leave") {
+private fun InClubPage.leaveButton(host: MainActivity, clubId: String, below: Int = LEAVE) = host.confirmButton("Leave the club", "Tap again to leave") {
     Online.find(clubId)?.let { Online.act("leave", it) }
-    // To the first page of the Book club.
-    host.back(LEAVE)
+    // To the first page of the Book club, or to the settings.
+    host.back(below)
 }.apply { minimumWidth = host.dp(150f) }
 
 /** Settings or people, and the club itself. */
@@ -100,7 +100,8 @@ class PersonScreen(host: MainActivity, clubId: String, private val who: String) 
     }
 }
 
-class ClubSettingsScreen(host: MainActivity, clubId: String) : InClubPage(host, clubId) {
+/** [below] is how many pages go when you leave the club. */
+class ClubSettingsScreen(host: MainActivity, clubId: String, private val below: Int = LEAVE) : InClubPage(host, clubId) {
     override val title = "Club settings"
     override fun words(club: OnlineClub) = club.name + " · " + if (club.isMine) "you are the curator" else kindText(club)
     override fun more(club: OnlineClub) = Online.waiting(clubId, "propose").size
@@ -108,8 +109,8 @@ class ClubSettingsScreen(host: MainActivity, clubId: String) : InClubPage(host, 
     override fun LinearLayout.fill(club: OnlineClub) {
         if (club.isMine) curator(club) else member(club)
         section("For you alone", 22f)
-        choice("Show its book on the home page", if (prefs.clubsHome) "In front of “Up next”" else "Off for all clubs, on the Account page", Online.isAtHome(clubId), 10f) { Online.setAtHome(clubId, it) }
-        bottom(leaveButton(host, clubId))
+        choice("Show its book on the home page", if (prefs.clubsHome) "In front of “Up next”" else "Off for all clubs, in Settings, “Home and Library”", Online.isAtHome(clubId), 10f) { Online.setAtHome(clubId, it) }
+        bottom(leaveButton(host, clubId, below))
     }
 
     private fun LinearLayout.member(club: OnlineClub) {

@@ -2,6 +2,7 @@ package dev.personal.nooklauncher.device
 
 import android.content.Context
 import android.provider.Settings
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The frontlight is Android's screen brightness; 0 turns it off. */
@@ -36,12 +37,15 @@ object Frontlight {
     }
 
     /** To the next multiple of 5 percent. The percentage is what counts, and the device gets the value nearest to it. */
-    fun step(context: Context, direction: Int) = set(context, valueOf(next(percent(context), direction)))
+    fun step(context: Context, steps: Int) = set(context, valueOf(after(percent(context), steps)))
 
     fun percent(context: Context) = percentOf(get(context))
 
     fun next(percent: Int, direction: Int) =
         (if (direction > 0) percent / STEP * STEP + STEP else (percent - 1).floorDiv(STEP) * STEP).coerceIn(0, 100)
+
+    /** Several steps up, or down when it is negative. */
+    fun after(percent: Int, steps: Int) = (1..abs(steps)).fold(percent) { now, _ -> next(now, steps) }
 
     fun valueOf(percent: Int) = (percent * MAX / 100f).roundToInt()
 

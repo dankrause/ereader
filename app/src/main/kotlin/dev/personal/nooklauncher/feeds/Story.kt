@@ -98,9 +98,9 @@ data class Shelf(val feeds: List<Feed> = emptyList(), val stories: List<Story> =
     }
 
     /** Without the articles that are old and no longer in their feed. What you saved always stays. */
-    fun shortened(now: Long): Shelf {
+    fun shortened(now: Long, days: Int = STAY): Shelf {
         val last = stories.groupBy { it.feed }.mapValues { (_, all) -> all.maxOf { it.seen } }
-        return copy(stories = stories.filter { it.isSaved || it.isWanted || it.found > now - STAY || it.feed.isNotEmpty() && it.seen == last[it.feed] })
+        return copy(stories = stories.filter { it.isSaved || it.isWanted || it.found > now - days * DAY || it.feed.isNotEmpty() && it.seen == last[it.feed] })
     }
 
     /** Those whose pictures can go, because you read them a while ago. They come again when you open one. */
@@ -120,7 +120,9 @@ data class Shelf(val feeds: List<Feed> = emptyList(), val stories: List<Story> =
         const val MOST = 50
         private const val MOST_READ = 10
         private const val DAY = 24 * 3600_000L
-        const val STAY = 30 * DAY
+        /** Days that what you haven't saved stays, and the others to choose from. */
+        const val STAY = 30
+        val STAYS = listOf(7, 14, 30, 90)
         private const val FIRST_AGE = 7 * DAY
         private const val FIRST_NEW = 10
 

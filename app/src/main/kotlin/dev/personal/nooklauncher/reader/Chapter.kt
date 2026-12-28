@@ -24,7 +24,9 @@ class Block(
     /** The height of a line, in em; 0 is the reader's own. */
     val lines: Float = 0f, val newPage: Boolean = false, val rule: Rule = Rule.NONE,
     /** For a row of a table: where each column after the first begins. A [Chapter.TAB] in the text goes to the next one. */
-    val stops: List<Float> = emptyList()
+    val stops: List<Float> = emptyList(),
+    /** Begins after a line break and not as a paragraph of its own. */
+    val goesOn: Boolean = false
 )
 
 class Picture(val file: String, val width: Int, val height: Int)

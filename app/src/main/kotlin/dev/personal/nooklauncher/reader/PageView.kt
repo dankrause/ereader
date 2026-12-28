@@ -37,8 +37,12 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
     private var signs: Map<String, String> = emptyMap()
     /** At the bottom left; the name of the chapter unless there is a way back to offer. */
     private var footer = ""
+    /** At the bottom right. */
+    private var pages = ""
     private var selected = IntRange.EMPTY
 
+    /** Written in the place of a picture that isn't here. */
+    var missing = ""
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = context.dp(Type.SMALL).toFloat()
@@ -52,12 +56,13 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
     private val room = RectF()
     private var chars = CharArray(200)
 
-    fun show(sheet: Sheet, marks: Marks, footer: String, selected: IntRange) {
+    fun show(sheet: Sheet, marks: Marks, footer: String, pages: String, selected: IntRange) {
         this.sheet = sheet
         bookmarked = marks.bookmarked
         passages = marks.passages
         signs = marks.signs
         this.footer = footer
+        this.pages = pages
         this.selected = selected
         invalidate()
     }
@@ -177,6 +182,9 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         canvas.drawRect(room, paint)
         paint.style = Paint.Style.FILL
         paint.color = BLACK
+        val wide = small.measureText(missing)
+        // Not in one among words.
+        if (wide < room.width()) canvas.drawText(missing, room.centerX() - wide / 2, room.centerY(), small)
     }
 
     private fun draw(canvas: Canvas, s: Sheet, piece: Page.Piece, x: Float, y: Float, inverted: Boolean) {
@@ -278,7 +286,6 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
 
     private fun footer(canvas: Canvas, s: Sheet, dx: Float) {
         val y = height - context.dp(FOOTER).toFloat()
-        val pages = "Page ${s.pageNumber} of ${s.pages}"
         val wide = small.measureText(pages)
         canvas.drawText(pages, width - dx - wide, y, small)
         canvas.drawText(TextUtils.ellipsize(footer, small, width - 2 * dx - wide - context.dp(16f), TextUtils.TruncateAt.END).toString(), dx, y, small)

@@ -17,37 +17,28 @@ import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.page
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
-import dev.personal.nooklauncher.ui.ON_OFF
 import dev.personal.nooklauncher.ui.TARGET
 import dev.personal.nooklauncher.ui.Type
 import dev.personal.nooklauncher.ui.button
 import dev.personal.nooklauncher.ui.column
 import dev.personal.nooklauncher.ui.label
 import dev.personal.nooklauncher.ui.margins
-import dev.personal.nooklauncher.ui.OnOff
 import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.update
-import dev.personal.nooklauncher.ui.weight
 
 /** The versions on this Nook, and the way to a newer one. */
-class UpdateScreen(host: MainActivity) : Screen(host) {
+class UpdateScreen(host: MainActivity, override val tool: Tool? = Tool.SETTINGS) : Screen(host) {
     private lateinit var area: FrameLayout
     private lateinit var state: TextView
     /** What the area was built for. */
     private var shown: List<Any?> = emptyList()
 
-    override val tool = Tool.SETTINGS
-
     override fun build(): View {
         val screen = host.page()
         screen.addView(host.header("Updates", { host.back() }))
         screen.addSubtitle("Version ${Updates.launcherName}" + Updates.barName?.let { " · Status bar $it" }.orEmpty())
-        val daily = host.row()
-        daily.addView(host.label("Look for new versions once a day", Type.LABEL), weight())
-        daily.addView(OnOff(host, Updates.looks) { Updates.looks = it }, host.size(ON_OFF, TARGET))
-        screen.addView(daily, host.size(-1f, TARGET).margins(host, top = 18f))
-        state = host.label(stateText(), Type.TEXT).apply { maxLines = 3 }
+        state = host.label(stateText(host), Type.TEXT).apply { maxLines = 3 }
         screen.addView(state, host.size(-1f, 60f).margins(host, top = 24f))
         area = FrameLayout(host)
         fill()
@@ -89,25 +80,28 @@ class UpdateScreen(host: MainActivity) : Screen(host) {
             if (release.bar != null) " The status bar comes after that, on this page." else ""
     } + " Your books, notes and settings stay."
 
-    private fun stateText() = when (Updates.step) {
-        Updates.Step.LOOKING -> "Looking…"
-        Updates.Step.FETCHING -> "Downloading, ${Updates.percent}%"
-        Updates.Step.INSTALLING -> "Installing. When SuperSU asks, tap Grant."
-        Updates.Step.NONE -> {
-            val release = Updates.found
-            when {
-                Updates.problem.isNotEmpty() -> Updates.problem
-                release != null -> "New: ${release.words()}"
-                Updates.looked == 0L -> "Not looked yet"
-                else -> "This is the latest version. Last looked ${momentText(host, Updates.looked)}"
-            }
-        }
-    }
-
     override fun onUpdates() {
         if (!::state.isInitialized) return
-        state.update(stateText())
+        state.update(stateText(host))
         if (shown != now()) host.change(area) { fill() }
+    }
+
+    companion object {
+        /** How it stands, in a line or two. */
+        fun stateText(host: MainActivity) = when (Updates.step) {
+            Updates.Step.LOOKING -> "Looking…"
+            Updates.Step.FETCHING -> "Downloading, ${Updates.percent}%"
+            Updates.Step.INSTALLING -> "Installing. When SuperSU asks, tap Grant."
+            Updates.Step.NONE -> {
+                val release = Updates.found
+                when {
+                    Updates.problem.isNotEmpty() -> Updates.problem
+                    release != null -> "New: ${release.words()}"
+                    Updates.looked == 0L -> "Not looked yet"
+                    else -> "This is the latest version. Last looked ${momentText(host, Updates.looked)}"
+                }
+            }
+        }
     }
 }
 

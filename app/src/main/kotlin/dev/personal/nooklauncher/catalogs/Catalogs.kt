@@ -37,6 +37,10 @@ class Catalogs(context: Context) {
         val at = list.indexOf(old)
         if (at >= 0) list.removeAt(at)
         if (new != null) list.add(if (at >= 0) at else list.size, new)
+        set(list)
+    }
+
+    fun set(list: List<Catalog>) {
         val out = JSONArray()
         for (c in list) out.put(JSONObject().put("name", c.name).put("url", c.url).put("user", c.user).put("password", c.password))
         prefs.catalogs = out.toString()
@@ -90,7 +94,8 @@ class Owned(private val books: List<Book>) {
 
     fun find(entry: Entry): Book? {
         entry.ids.map { id(it) }.filter { it.length >= 8 }.forEach { key -> byId[key]?.let { return it } }
-        val author = names(entry.authors.firstOrNull() ?: return null)
+        // Gutenberg's lists have the author only as text.
+        val author = names(entry.authors.firstOrNull() ?: entry.text.takeIf { entry.behind != null } ?: return null)
         if (author.isEmpty()) return null
         // "Austen, Jane" and "Jane Austen" are the same; a second author may be missing on either side.
         return byTitle[title(entry.title)]?.firstOrNull { book -> names(book.authors).let { it.isNotEmpty() && (it.containsAll(author) || author.containsAll(it)) } }

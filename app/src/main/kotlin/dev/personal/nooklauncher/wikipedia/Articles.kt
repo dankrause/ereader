@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.catalogs.Net
 import dev.personal.nooklauncher.catalogs.Problem
 import dev.personal.nooklauncher.reader.ArticleFile
@@ -45,6 +46,8 @@ object Articles {
     /** The article on screen, and who wants to know about its pictures; on the main thread. */
     @Volatile private var watched: String? = null
     private var onPicture: ((String) -> Unit)? = null
+    /** It is a picture that is on screen, so it comes even if articles come without. */
+    @Volatile private var isAsked = false
 
     private fun root(context: Context) = File(context.applicationContext.filesDir, "wikipedia")
 
@@ -67,7 +70,11 @@ object Articles {
     fun list(context: Context): List<KeptArticle> = all ?: read(context).also { found ->
         all = found
         // What is left of articles that were on their way when the battery ran out.
-        val known = found.map { it.id }.toSet()
+        removeUnknown(context, found)
+    }
+
+    private fun removeUnknown(context: Context, all: List<KeptArticle> = list(context)) {
+        val known = all.map { it.id }.toSet() + listOfNotNull(watched)
         root(context).listFiles()?.filter { it.isDirectory && it.name !in known }?.forEach { it.deleteRecursively() }
     }
 
@@ -176,7 +183,7 @@ object Articles {
             ArticleFile.write(File(fresh, TEXT), article.parts, article.contents, "From Wikipedia, the free encyclopedia, as it was on $day. The text is under the license CC BY-SA 4.0.")
             File(fresh, EXTRAS).writeText(extras.toJson())
             // The one on the first page comes along, or that page would be drawn twice.
-            extras.pictures.firstOrNull()?.takeIf { it.address.isNotEmpty() && "\"${it.name}\"" in article.parts[0].take(FIRST_PAGE) }?.let { download(context, it, fresh) }
+            if (Prefs(context).wikiPictures) extras.pictures.firstOrNull()?.takeIf { it.address.isNotEmpty() && "\"${it.name}\"" in article.parts[0].take(FIRST_PAGE) }?.let { download(context, it, fresh) }
             synchronized(this) {
                 val folder = folder(context, id)
                 folder.deleteRecursively()
@@ -184,7 +191,7 @@ object Articles {
                 change(context) { all ->
                     val old = all.firstOrNull { it.id == id }
                     val new = (old ?: KeptArticle(id, page.title, page.about)).let { it.copy(about = page.about, fetched = now, size = 0, names = if (title == page.title) it.names else it.names + title) }
-                    tidy(context, all.filter { it.id != id } + new)
+                    tidy(context, all.filter { it.id != id } + new, id)
                 }
             }
         } finally {
@@ -193,19 +200,33 @@ object Articles {
         return get(context, id) ?: throw Problem("The article wasn’t kept.")
     }
 
-    /** Removes the files of articles you read a while ago. */
-    private fun tidy(context: Context, all: List<KeptArticle>): List<KeptArticle> {
+    /** Removes the files of articles you read a while ago, but not of the [newest], which is about to open. */
+    private fun tidy(context: Context, all: List<KeptArticle>, newest: String? = null): List<KeptArticle> {
         val left = KeptList.shortened(all)
-        val files = KeptList.withFiles(left) + listOfNotNull(watched)
+        val files = KeptList.withFiles(left, Prefs(context).wikiKeep) + listOfNotNull(watched, newest)
         (all.map { it.id } - files).forEach { folder(context, it).deleteRecursively() }
         return left
+    }
+
+    /** After you chose to keep fewer. */
+    fun keepFewer(context: Context) {
+        val app = context.applicationContext
+        worker.execute { change(app) { tidy(app, it) } }
+    }
+
+    /** Forgets what you read. What you saved stays. */
+    fun clearRead(context: Context) {
+        val app = context.applicationContext
+        change(app) { KeptList.cleared(it) }
+        worker.execute { synchronized(this) { tidy(app, list(app)); removeUnknown(app) } }
     }
 
     // ---------- pictures ----------
 
     /** The article on screen: its pictures come now, and [then] gets the name of each. */
-    fun watch(context: Context, id: String, then: (String) -> Unit) {
+    fun watch(context: Context, id: String, isAsked: Boolean = false, then: (String) -> Unit) {
         watched = id
+        this.isAsked = isAsked
         onPicture = then
         complete(context, id)
     }
@@ -219,7 +240,7 @@ object Articles {
     /** Fetches what is still missing of the articles you saved. */
     fun finish(context: Context) = KeptList.saved(list(context)).filter { it.size == 0L }.forEach { complete(context, it.id) }
 
-    private fun isWanted(context: Context, id: String) = Net.inFront && (watched == id || get(context, id)?.isSaved == true)
+    private fun isWanted(context: Context, id: String) = Net.inFront && (watched == id && isAsked || Prefs(context).wikiPictures && (watched == id || get(context, id)?.isSaved == true))
 
     private fun complete(context: Context, id: String) {
         val app = context.applicationContext
@@ -248,7 +269,7 @@ object Articles {
                 Thread.sleep(PAUSE_MS)
             }
         }
-        if (missing().isEmpty()) folder.listFiles()?.sumOf { it.length() }?.let { size -> change(context, id) { it.copy(size = size) } }
+        if (missing().isEmpty() || !Prefs(context).wikiPictures) folder.listFiles()?.sumOf { it.length() }?.let { size -> change(context, id) { it.copy(size = size) } }
     }
 
     private fun located(context: Context, folder: File, extras: ArticleExtras): ArticleExtras {

@@ -60,7 +60,13 @@ class ArticleScreen(host: MainActivity, private var article: KeptArticle, privat
 
     // ---------- pictures ----------
 
-    override fun build(): View = super.build().also { watch() }
+    override fun build(): View = super.build().also {
+        page.missing = if (prefs.wikiPictures) "" else "Tap to get the picture"
+        watch()
+        // One that came while you looked at the pictures.
+        val now = sheet
+        if (now != null && now.page.images.any { it.file !in now.pictures && Articles.hasPicture(host, article.id, it.file) }) renew()
+    }
 
     override fun onReturn() {
         super.onReturn()

@@ -45,9 +45,14 @@ object KeptList {
     }
 
     /** Those whose files stay, by number: the saved ones, and the last few you read. The others are fetched again when you open them. */
-    fun withFiles(all: List<KeptArticle>): Set<String> =
-        (all.filter { it.isSaved } + all.filter { !it.isSaved && it.fetched > 0 }.sortedByDescending { maxOf(it.opened, it.fetched) }.take(MOST_FILES)).map { it.id }.toSet()
+    fun withFiles(all: List<KeptArticle>, most: Int = MOST_FILES): Set<String> =
+        (all.filter { it.isSaved } + all.filter { !it.isSaved && it.fetched > 0 }.sortedByDescending { maxOf(it.opened, it.fetched) }.take(most)).map { it.id }.toSet()
 
     const val MOST_RECENT = 50
     const val MOST_FILES = 10
+    /** How many to choose from. */
+    val FILES = listOf(0, 10, 25, 50)
+
+    /** Without those you read and didn't save. The others are no longer listed as read. */
+    fun cleared(all: List<KeptArticle>) = all.filter { it.isSaved }.map { it.copy(opened = 0) }
 }

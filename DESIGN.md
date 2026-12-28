@@ -43,7 +43,7 @@ The screen is 536 × 724 dp at 300 pixels per inch, always upright. A dp is 2 pi
 | Anything you tap | at least 32 high (`TARGET`) |
 | Fields, and the buttons a page is there for | 36 (`ACTION`) |
 | Page links | 32, with 12 below |
-| Settings | two columns, 32 between; 8 between items, 30 above a heading |
+| Settings | two columns, 32 between; 8 between items, 30 above a heading. One column where a page has a list or long explanations |
 | Quick settings | 24 above and below, 40 at the sides, lines 8 apart |
 | Toolbar | Three icons on each side of the book button, which is a circle of 68, 8 above the bar and 8 off the bottom edge. The circle is in the middle of the screen. From the end of the bar to the circle’s edge, the centers of the icons are 58.5 apart (`Spread`) |
 
@@ -122,10 +122,11 @@ Use these before drawing a new one. Black means on or chosen, everywhere.
 - **Lists** turn with Previous and Next or a swipe. In alphabetical order, from 3 pages up, letter groups jump to a part.
 - **Articles** in a list are bold until you have read them.
 - **Rows** have a bold name, a gray detail below, and at the end “›” for a list inside or “•••” for details when a tap does something else.
+- **Settings** open from a page with “Settings ›” beside its title, and the toolbar keeps its mark there. An explanation is gray, below the name.
 - **Covers** open the book; the title below opens its details.
 - **Empty pages** say so in a sentence, and offer the next step if there is one.
 - **Loading:** stay on the current page and say so in its gray line. Open the new page when it is complete.
-- **The reader’s page** has the whole screen, with the chapter and page number in gray below. The controls lie over it, so the page never moves for them.
+- **The reader’s page** has the whole screen, with the chapter and page number in gray below, unless you want less. The controls lie over it, so the page never moves for them.
 - **Panels** over a page are white, with one line towards the page. A tap on the page closes them. Only what follows the end of an article stays: it comes by itself when there is room below the text, otherwise with the next page turn.
 - **Quick settings** hold the light, Wi-Fi and web access, and nothing else. While web access has a QR code to scan, its line has the link “QR code ›” to that page, and the address reacts too. They go white before they close, because covers may be below.
 - **Problems** show where they happened, in words, or on a page of their own when there is no such place.

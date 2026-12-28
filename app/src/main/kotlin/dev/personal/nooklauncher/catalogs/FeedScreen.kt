@@ -39,7 +39,10 @@ import java.util.concurrent.Executors
 
 /** One page of a catalog: ways to other pages as short lines, books with their covers. */
 open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: Feed, private val name: String) : CatalogPage(host) {
-    private val entries = ArrayList(feed.entries)
+    private var owned = Owned(store.books)
+    /** Books left out because you have them. */
+    private var hidden = 0
+    private val entries = ArrayList(wanted(feed.entries))
     // Some titles are file names, such as Wikisource's "Category:Ready_for_export".
     private val title = feed.title.takeIf { it.isNotEmpty() && '_' !in it } ?: name
     private val search = feed.search
@@ -51,7 +54,6 @@ open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: 
     private var pages: List<List<Entry>> = emptyList()
     /** Also read by the threads that load covers. */
     @Volatile private var page = 0
-    private var owned = Owned(store.books)
     private val buttons = ArrayList<Pair<Entry, TextView>>()
     /** What is happening to books whose files are one page further on, which have no button of their own. */
     private val states = ArrayList<Pair<Entry, TextView>>()
@@ -64,6 +66,12 @@ open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: 
 
     init {
         divide()
+    }
+
+    /** Without the books you have, if you don’t want to see them. Only once, so that one you get now stays in its place. */
+    private fun wanted(all: List<Entry>): List<Entry> {
+        if (prefs.showOwned || Net.isInside(catalog.url)) return all
+        return all.filter { !canGet(it) || owned.find(it) == null }.also { hidden += all.size - it.size }
     }
 
     /** A row of controls between the title and the list. Five books still fit below it. */
@@ -133,7 +141,7 @@ open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: 
             if (i > 0) column.addView(host.rule())
             column.addView(if (entry.looksLikeBook) book(entry) else line(entry), host.size(-1f, (if (entry.looksLikeBook) BOOK else LINE) - 1f))
         }
-        if (entries.isEmpty()) column.addView(host.label("Nothing here.", Type.TEXT).apply { setPadding(0, host.dp(24f), 0, 0) })
+        if (entries.isEmpty()) column.addView(host.label(if (next != null) "Loading more…" else if (hidden > 0) "You have all the books here." else "Nothing here.", Type.TEXT).apply { setPadding(0, host.dp(24f), 0, 0) })
         list.removeAllViews()
         list.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
         pager.nextUpdate {
@@ -285,7 +293,7 @@ open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: 
         val wanted = waiting && host.shows(this)
         waiting = false
         if (result is Feed) {
-            entries.addAll(result.entries)
+            entries.addAll(wanted(result.entries))
             next = result.next.takeIf { it != next && result.entries.isNotEmpty() }
             val before = pages.size
             val last = pages.lastOrNull()?.size ?: 0
@@ -293,10 +301,15 @@ open class FeedScreen(host: MainActivity, protected val catalog: Catalog, feed: 
             if (!host.shows(this)) return
             say(quiet())
             if (wanted && page + 1 < pages.size) turn(1)
+            // Only books you have came, so the ones after them.
+            else if (next != null && (before == 0 && pages.isEmpty() || wanted)) {
+                waiting = wanted
+                fetchMore()
+            } else if (before == 0) host.change(list) { draw() }
             // The last page may have had room left.
             else if (page == before - 1 && pages[page].size != last) host.change(list) { draw() }
             else pager.show(page, maxOf(1, pages.size), next != null)
-        } else if (wanted) say(Net.describe(result as Throwable))
+        } else if (wanted || pages.isEmpty() && host.shows(this)) say(Net.describe(result as Throwable))
     }
 
     override fun turn(direction: Int) {

@@ -1,45 +1,73 @@
 package dev.personal.nooklauncher.web
 
+import android.content.ComponentName
+import android.content.Intent
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import dev.personal.nooklauncher.MainActivity
-import dev.personal.nooklauncher.pages.Screen
+import dev.personal.nooklauncher.device.Stock
 import dev.personal.nooklauncher.pages.Tool
 import dev.personal.nooklauncher.pages.addText
-import dev.personal.nooklauncher.pages.header
-import dev.personal.nooklauncher.pages.mainButton
-import dev.personal.nooklauncher.pages.page
-import dev.personal.nooklauncher.ui.ACTION
+import dev.personal.nooklauncher.settings.SettingsPage
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
+import dev.personal.nooklauncher.ui.ON_OFF
+import dev.personal.nooklauncher.ui.OnOff
 import dev.personal.nooklauncher.ui.Type
+import dev.personal.nooklauncher.ui.WifiSwitch
 import dev.personal.nooklauncher.ui.button
 import dev.personal.nooklauncher.ui.column
 import dev.personal.nooklauncher.ui.label
 import dev.personal.nooklauncher.ui.margins
 import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.size
+import dev.personal.nooklauncher.ui.update
 import dev.personal.nooklauncher.ui.weight
 
-/** Turns the web page on and off, and shows where to find it. */
-class WebScreen(host: MainActivity) : Screen(host) {
+/** The Wi-Fi, and the web page for a phone or computer: on or off, what it may do, and where to find it. */
+class WebScreen(host: MainActivity, tool: Tool? = Tool.SETTINGS) : SettingsPage(host, tool) {
     private lateinit var area: FrameLayout
+    private lateinit var switch: OnOff
     private var shown = ""
 
-    override val tool = Tool.SETTINGS
-
     override fun build(): View {
-        val screen = host.page()
-        screen.addView(host.header("Web access", { host.back() }))
+        val screen = titled("Wi-Fi and web access")
+        screen.addView(columns(wifi(), access()))
         area = FrameLayout(host)
-        screen.addView(area, LinearLayout.LayoutParams(MATCH, 0, 1f).margins(host, top = 10f))
+        screen.addView(area, LinearLayout.LayoutParams(MATCH, 0, 1f))
         fill()
         return screen
     }
 
+    private fun wifi() = host.column().apply {
+        section("Wi-Fi")
+        var state: TextView? = null
+        var words = ""
+        item(setting("Wi-Fi", WifiSwitch(host) {
+            words = it.ifEmpty { "Turned off" }
+            state?.update(words)
+            // The address below depends on it.
+            onWeb()
+        }, ON_OFF))
+        state = note(words)
+        item(host.button("Choose network") { chooseNetwork() })
+    }
+
+    private fun access() = host.column().apply {
+        section("Web access")
+        switch = OnOff(host, WebAccess.on) { if (it) WebAccess.start(host) else WebAccess.stop() }
+        item(setting("Web access", switch, ON_OFF))
+        item(setting("Turns off after", steps(WebAccess.IDLE, { "$it min" }, { prefs.webIdle }) { WebAccess.turnOffAfter(host, it) }, STEPPER))
+        choice("A browser may", listOf("Change everything", "Only add books"), if (prefs.webAddsOnly) 1 else 0) { prefs.webAddsOnly = it == 1 }
+    }
+
     override fun onWeb() {
+        if (!::area.isInitialized) return
+        switch.show(WebAccess.on)
         // Only when something on the page is different: every redraw is an e-ink update.
         if (state() != shown) host.change(area) { fill() }
     }
@@ -48,38 +76,51 @@ class WebScreen(host: MainActivity) : Screen(host) {
 
     private fun fill() {
         shown = state()
+        val column = host.column()
+        column.section("From a phone or computer", 30f)
+        if (WebAccess.on) column.on() else column.off()
         area.removeAllViews()
-        area.addView(if (WebAccess.on) on() else off(), FrameLayout.LayoutParams(MATCH, MATCH))
+        area.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
-    private fun off() = host.column().apply {
-        addText("Add, rename and delete books from the browser on a phone or computer, on the same Wi-Fi.", Type.MEDIUM, 0f, lines = 3)
-        addText("The Nook stays awake while web access is on, which uses the battery. It turns itself off after ${WebAccess.IDLE_MINUTES} minutes without use.", Type.LABEL, 10f, GREY, 4)
-        addText(WebAccess.message, Type.LABEL, 14f, lines = 2)
-        addView(host.mainButton("Turn on web access") { WebAccess.start(host) }, host.size(220f, ACTION).margins(host, top = 20f))
+    private fun LinearLayout.off() {
+        if (WebAccess.message.isNotEmpty()) addText(WebAccess.message, Type.TEXT, 8f, lines = 2)
+        note("Turn on web access to add, rename and delete books in a browser on the same Wi-Fi. The address and a QR code to scan then show here. The Nook stays awake while it is on, which uses the battery.", 8f, 4)
     }
 
-    private fun on() = host.column().apply {
+    private fun LinearLayout.on() {
         val address = WebAccess.address()
-        if (address == null) {
-            addText("The Nook is not connected to Wi-Fi.", Type.ROW, 0f, lines = 2)
-            addText("Turn on the Wi-Fi in Settings, then come back to this page.", Type.LABEL, 8f, GREY, 2)
-        } else {
+        if (address == null) addText("The Nook is not connected to Wi-Fi. Turn it on above, or choose a network.", Type.TEXT, 8f, lines = 2) else {
             val line = host.row()
             line.gravity = Gravity.TOP
             // The code is behind the "#", which a browser keeps to itself.
-            line.addView(QrView(host, Qr.encode("http://$address/#${WebAccess.code}")), host.size(210f, 210f))
+            line.addView(QrView(host, Qr.encode("http://$address/#${WebAccess.code}")), host.size(QR, QR))
             val text = host.column()
-            text.addText("Scan this with a phone, or type the address in a browser on the same Wi-Fi:", Type.LABEL, 6f, GREY, 4)
+            text.addText("Scan this, or type the address in a browser on the same Wi-Fi:", Type.LABEL, 0f, GREY, 3)
             text.addView(host.label(address, Type.LARGE, bold = true), host.size(-1f, -2f).margins(host, top = 8f))
-            text.addText("Then enter this code:", Type.LABEL, 20f, GREY)
-            text.addView(host.label(WebAccess.code.toList().joinToString(" "), Type.TITLE, bold = true), host.size(-1f, -2f).margins(host, top = 6f))
+            text.addText("Then enter this code:", Type.LABEL, 14f, GREY)
+            text.addView(host.label(WebAccess.code.toList().joinToString(" "), Type.TITLE, bold = true), host.size(-1f, -2f).margins(host, top = 4f))
             line.addView(text, weight().margins(host, left = 24f))
-            addView(line)
+            addView(line, host.size(-1f, -2f).margins(host, top = 12f))
             val count = WebAccess.connected
-            addText(if (count == 0) "No browser connected yet" else if (count == 1) "1 browser connected" else "$count browsers connected", Type.TEXT, 22f)
+            addText(if (count == 0) "No browser connected yet" else if (count == 1) "1 browser connected" else "$count browsers connected", Type.TEXT, 14f)
         }
-        addText("Turns itself off after ${WebAccess.IDLE_MINUTES} minutes without use.", Type.LABEL, 6f, GREY)
-        addView(host.button("Turn off web access") { WebAccess.stop() }, host.size(220f, ACTION).margins(host, top = 20f))
+        note("The Nook stays awake while web access is on, which uses the battery.")
+    }
+
+    private fun chooseNetwork() {
+        val stock = Intent("nook.net.wifi.PICK_WIFI_NETWORK").setComponent(ComponentName(Stock.PARTNER, "${Stock.PARTNER}.wifi.WifiPickerActivity"))
+        for (intent in listOf(stock, Intent(Settings.ACTION_WIFI_SETTINGS))) {
+            try {
+                host.startActivity(intent)
+                return
+            } catch (e: RuntimeException) {
+                // not available to us, try the plain Android one
+            }
+        }
+    }
+
+    private companion object {
+        const val QR = 170f
     }
 }

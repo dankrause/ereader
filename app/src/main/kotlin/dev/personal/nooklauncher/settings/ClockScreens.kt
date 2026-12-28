@@ -29,10 +29,8 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /** Sets date and time by hand. */
-class ClockScreen(host: MainActivity) : SettingsPage(host) {
+class ClockScreen(host: MainActivity, tool: Tool?) : SettingsPage(host, tool) {
     private val time = Calendar.getInstance()
-
-    override val tool = Tool.SETTINGS
 
     override fun build(): View {
         val screen = host.page()
@@ -66,13 +64,11 @@ class ClockScreen(host: MainActivity) : SettingsPage(host) {
 }
 
 /** Picks the time zone from the cities below. */
-class ZoneScreen(host: MainActivity) : SettingsPage(host) {
+class ZoneScreen(host: MainActivity, tool: Tool?) : SettingsPage(host, tool) {
     private val zones = Zones.all()
     private var page = zones.indexOf(TimeZone.getDefault().id).coerceAtLeast(0) / ROWS
     private lateinit var list: FrameLayout
     private lateinit var pager: PagerBar
-
-    override val tool = Tool.SETTINGS
 
     override fun build(): View {
         val screen = host.page()

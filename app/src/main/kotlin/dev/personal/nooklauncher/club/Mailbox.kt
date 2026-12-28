@@ -339,7 +339,7 @@ object Mailbox {
 
     private fun join(id: String, name: String, secret: String) {
         val now = System.currentTimeMillis()
-        Club.members.put(Member(id, name.ifEmpty { "Nook" }, secret, books = true, notes = false, since = now))
+        Club.members.put(Member(id, name.ifEmpty { "Nook" }, secret, books = prefs.friendSees >= 1, notes = prefs.friendSees >= 2, since = now))
         Club.changed()
     }
 

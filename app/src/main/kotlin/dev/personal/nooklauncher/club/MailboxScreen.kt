@@ -13,11 +13,13 @@ import dev.personal.nooklauncher.ui.TARGET
 import dev.personal.nooklauncher.ui.Type
 import dev.personal.nooklauncher.ui.button
 import dev.personal.nooklauncher.ui.label
+import dev.personal.nooklauncher.ui.link
 import dev.personal.nooklauncher.ui.margins
+import dev.personal.nooklauncher.ui.row
 import dev.personal.nooklauncher.ui.size
 import dev.personal.nooklauncher.ui.update
 
-/** The service through which friends exchange things without being there at the same time: on or off, and how it goes. */
+/** The service through which friends exchange things without being there at the same time: how it goes, and how to begin. */
 class MailboxScreen(host: MainActivity) : ClubPage(host) {
     private lateinit var state: TextView
 
@@ -29,10 +31,12 @@ class MailboxScreen(host: MainActivity) : ClubPage(host) {
             screen.addText("This version has no mailbox.", Type.TEXT, 14f)
             return screen
         }
-        screen.choice("Use the online mailbox", "Without it, things only go around while two of you are on the same Wi-Fi", Mailbox.isOn, 18f) { Mailbox.turn(it) }
         state = host.label(stateText(), Type.TEXT).apply { maxLines = 2 }
         screen.addView(state, host.size(-1f, 44f).margins(host, top = 24f))
-        screen.addView(host.button("Look now") { Mailbox.look() }, host.size(120f, TARGET).margins(host, top = 6f))
+        val buttons = host.row()
+        buttons.addView(host.button("Look now") { Mailbox.look() }, host.size(120f, TARGET))
+        buttons.addView(host.link("Turn it on or off ›") { host.open(ClubOptionsScreen(host, tool)) }, host.size(-2f, TARGET).margins(host, left = 20f))
+        screen.addView(buttons, host.size(-1f, TARGET).margins(host, top = 6f))
         screen.addText(
             "Annotations, invitations and books wait there until your friends’ Nooks look. That happens by itself while you use the Nook, at most every half hour.",
             Type.LABEL, 24f, GREY, 4

@@ -143,14 +143,13 @@ class ClubScreen(host: MainActivity) : NearbyPage(host) {
         Club.openDoor()
         Online.freshen()
         val screen = host.page()
-        screen.addView(host.header("Book club"))
+        screen.addView(host.header("Book club", null, host.link("Settings ›") { host.open(ClubOptionsScreen(host, tool)) }))
         status = screen.addSubtitle(statusText())
         area = FrameLayout(host)
         screen.addView(area, LinearLayout.LayoutParams(MATCH, 0, 1f))
         val links = host.row()
         links.addView(host.link("Nooks nearby ›") { host.open(NearbyScreen(host)) }, host.size(-2f, TARGET))
         if (Online.isIn) {
-            links.addView(host.link("Account and settings ›") { host.open(AccountScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 22f))
             links.addView(host.link("Exchange now") { if (!Online.isBusy) Online.sync() }, host.size(-2f, TARGET).margins(host, left = 22f))
         }
         screen.addView(links, host.size(-1f, TARGET).apply { bottomMargin = host.dp(14f) })
@@ -352,11 +351,9 @@ class NearbyScreen(host: MainActivity) : NearbyPage(host) {
         area = FrameLayout(host)
         screen.addView(area, host.size(-1f, 200f))
         screen.addText("Connect once, and the two Nooks remember each other. Then you can look at each other’s books and read together, without an account.", Type.TEXT, 0f, lines = 3)
-        screen.choice("Look for Nooks nearby", "Others can notice yours too. Also works while you read, but not while the Nook sleeps.", Club.looks, 26f) { Club.looks = it }
         val more = host.row()
-        more.addView(host.link("Change its name ›") { host.open(ClubNameScreen(host)) })
-        more.addView(host.link("Connect via IP address ›") { host.open(ClubAddressScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))
-        if (Mailbox.exists) more.addView(host.link("Online mailbox ›") { host.open(MailboxScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))
+        more.addView(host.link("Connect via IP address ›") { host.open(ClubAddressScreen(host)) })
+        if (Mailbox.exists) more.addView(host.link("Somebody far away ›") { host.open(MailboxScreen(host)) }, host.size(-2f, TARGET).margins(host, left = 20f))
         screen.addView(more, host.size(-1f, TARGET).margins(host, top = 20f))
         fill()
         return screen
@@ -379,8 +376,8 @@ class NearbyScreen(host: MainActivity) : NearbyPage(host) {
 /** The number to compare, on both Nooks, and what the other person may see. Leaving in any way but Yes is a no. */
 class ConnectScreen(host: MainActivity) : ClubPage(host) {
     private val encounter = Club.encounter
-    private var books = true
-    private var notes = false
+    private var books = prefs.friendSees >= 1
+    private var notes = prefs.friendSees >= 2
     private var agreed = false
     private lateinit var state: TextView
     private lateinit var yes: TextView

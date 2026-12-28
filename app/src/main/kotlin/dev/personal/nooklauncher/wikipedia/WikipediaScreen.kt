@@ -21,6 +21,7 @@ import dev.personal.nooklauncher.pages.text
 import dev.personal.nooklauncher.system.online
 import dev.personal.nooklauncher.system.turnOnWifi
 import dev.personal.nooklauncher.system.wifiIsOn
+import dev.personal.nooklauncher.settings.WikipediaOptionsScreen
 import dev.personal.nooklauncher.ui.ACTION
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
@@ -55,7 +56,7 @@ class WikipediaScreen(host: MainActivity, val isInside: Boolean = false) : Catal
 
     override fun build(): View {
         val screen = host.page()
-        screen.addView(host.header("Wikipedia", if (isInside) ({ host.back() }) else null))
+        screen.addView(host.header("Wikipedia", if (isInside) ({ host.back() }) else null, host.link("Settings ›") { host.open(WikipediaOptionsScreen(host, tool)) }))
         val line = host.row()
         field = host.field(words, InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_SEARCH) { search() }
         line.addView(field, weight(1f, host.dp(ACTION)))

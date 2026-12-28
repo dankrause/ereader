@@ -1,6 +1,8 @@
 package dev.personal.nooklauncher.reader
 
-/** Where English words may be broken, by the public TeX patterns. For one thread at a time. No Android here. */
+import android.content.Context
+
+/** Where English words may be broken, by the public TeX patterns. For one thread at a time. */
 class Hyphens(lines: Sequence<String>) {
     private val patterns = HashMap<String, ByteArray>()
     private val known = HashMap<String, IntArray>()
@@ -30,8 +32,14 @@ class Hyphens(lines: Sequence<String>) {
         }
     }
 
-    private companion object {
-        const val LONGEST = 9
-        const val MOST_KNOWN = 3000
+    companion object {
+        /** Breaks no words. */
+        val NONE = Hyphens(emptySequence())
+
+        /** The patterns that come with the launcher. Not on the main thread. */
+        fun load(context: Context) = context.assets.open("reader/hyphens.txt").bufferedReader().useLines { Hyphens(it) }
+
+        private const val LONGEST = 9
+        private const val MOST_KNOWN = 3000
     }
 }

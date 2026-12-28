@@ -178,15 +178,18 @@ const val SUBTITLE = 20f
 /** The "›" at the end of a row that opens another page. */
 fun Context.chevron() = label("›", Type.LARGE, bold = true).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }
 
-/** For what can't be undone. The first tap only changes the words to [question], the second one does it. */
-fun Context.confirmButton(text: String, question: String, onConfirm: () -> Unit): TextView {
+/** For what can't be undone. The first tap only changes the words to [question], the second one does it.
+ * With [stays] the page is still there after that, so the button begins again. */
+fun Context.confirmButton(text: String, question: String, stays: Boolean = false, onConfirm: () -> Unit): TextView {
     var sure = false
     lateinit var button: TextView
     button = button(text) {
-        if (sure) onConfirm() else {
-            sure = true
-            button.update(question)
-        }
+        val now = sure
+        sure = !now || !stays
+        if (now) {
+            if (stays) button.update(text)
+            onConfirm()
+        } else button.update(question)
     }
     return button
 }

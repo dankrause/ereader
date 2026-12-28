@@ -15,8 +15,9 @@ data class Mine(
     val key: String, val title: String, val authors: String, val opened: Long?, val finished: Boolean?, val note: String?,
     val groups: List<Group> = emptyList(), val reading: Reading? = null)
 
-/** [groups] has all shelves and tags, also those without a book. [theirs] are notes and highlights from the book club; its keys are never in here. */
-data class Copy(val books: List<Mine>, val groups: List<Group>, val theirs: List<Theirs> = emptyList())
+/** [groups] has all shelves and tags, also those without a book. [theirs] are notes and highlights from the book club; its keys are never in here.
+ * [settings] is null unless you want them in the copy; see [dev.personal.nooklauncher.settings.SettingsCopy]. */
+data class Copy(val books: List<Mine>, val groups: List<Group>, val theirs: List<Theirs> = emptyList(), val settings: JSONObject? = null)
 
 /**
  * A copy of your notes, Finished marks, shelves and tags, and what our own reader keeps, on the shared storage, because they exist nowhere else. It is written after
@@ -68,11 +69,11 @@ object Backup {
             for (kind in Kind.values()) if (mine.groups.any { it.kind == kind }) put(kind.plural, names(mine.groups, kind))
             mine.reading?.let { put("reading", it.toJson()) }
         })
-        val copy = JSONObject().put("version", 5)
+        val copy = JSONObject().put("version", 6)
         for (kind in Kind.values()) copy.put(kind.plural, names(all.groups, kind))
         val club = JSONArray()
         for (t in all.theirs) club.put(t.toJson().put("hidden", t.hidden))
-        return copy.put("books", books).put("club", club).toString(2)
+        return copy.put("books", books).put("club", club).put("settings", all.settings).toString(2)
     }
 
     private fun names(groups: List<Group>, kind: Kind) = JSONArray(groups.filter { it.kind == kind }.map { it.name })
@@ -103,6 +104,6 @@ object Backup {
                 if (book.has("note")) book.getString("note") else null,
                 groups(book), book.optJSONObject("reading")?.let { Reading.of(it) }
             )
-        }, groups(copy), theirs(copy))
+        }, groups(copy), theirs(copy), copy.optJSONObject("settings"))
     }
 }

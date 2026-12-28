@@ -8,6 +8,20 @@ import dev.personal.nooklauncher.books.Sort
 class Prefs(context: Context) {
     private val store = context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)
 
+    /** Some of the settings by their names, those you have changed, for the copy on the storage. */
+    fun named(names: List<String>): Map<String, Any?> = store.all.filterKeys { it in names }
+
+    /** Puts them back. */
+    fun takeNamed(all: Map<String, Any?>) {
+        val edit = store.edit()
+        for ((name, value) in all) when (value) {
+            is Boolean -> edit.putBoolean(name, value)
+            is Int -> edit.putInt(name, value)
+            is String -> edit.putString(name, value)
+        }
+        edit.apply()
+    }
+
     var filter: Filter
         get() = Filter.values()[store.getInt("filter", Filter.READING.ordinal)]
         set(v) = store.edit().putInt("filter", v.ordinal).apply()
@@ -21,6 +35,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean("grid", true)
         set(v) = store.edit().putBoolean("grid", v).apply()
 
+    /** “Up next” on the home page leaves out books you haven’t opened yet. */
+    var startedOnly: Boolean
+        get() = store.getBoolean("startedOnly", false)
+        set(v) = store.edit().putBoolean("startedOnly", v).apply()
+
     /** The catalogs as JSON; null until the first change, and then the built-in ones show. */
     var catalogs: String?
         get() = store.getString("catalogs", null)
@@ -30,6 +49,11 @@ class Prefs(context: Context) {
     var catalogsAbout: String?
         get() = store.getString("catalogsAbout", null)
         set(v) = store.edit().putString("catalogsAbout", v).apply()
+
+    /** Catalogs also list the books you already have. */
+    var showOwned: Boolean
+        get() = store.getBoolean("showOwned", true)
+        set(v) = store.edit().putBoolean("showOwned", v).apply()
 
     /** The book club: the random number that stands for this Nook, and the name others see. */
     var clubId: String?
@@ -78,6 +102,11 @@ class Prefs(context: Context) {
     var clubsHome: Boolean
         get() = store.getBoolean("clubsHome", true)
         set(v) = store.edit().putBoolean("clubsHome", v).apply()
+
+    /** What somebody you connect with may see at first: 0 nothing, 1 your books, 2 your annotations too. */
+    var friendSees: Int
+        get() = store.getInt("friendSees", 1)
+        set(v) = store.edit().putInt("friendSees", v).apply()
 
     /** A computer with a stand-in for the online service, for tests. */
     val serviceTest: String? get() = store.getString("serviceTest", null)
@@ -150,10 +179,35 @@ class Prefs(context: Context) {
         get() = store.getBoolean("feedsFull", false)
         set(v) = store.edit().putBoolean("feedsFull", v).apply()
 
+    /** How many days articles stay that you haven’t saved. */
+    var feedsKeep: Int
+        get() = store.getInt("feedsKeep", 30)
+        set(v) = store.edit().putInt("feedsKeep", v).apply()
+
     /** New articles came while you were on another page. */
     var feedsDot: Boolean
         get() = store.getBoolean("feedsDot", false)
         set(v) = store.edit().putBoolean("feedsDot", v).apply()
+
+    /** Articles of Wikipedia come with their pictures. */
+    var wikiPictures: Boolean
+        get() = store.getBoolean("wikiPictures", true)
+        set(v) = store.edit().putBoolean("wikiPictures", v).apply()
+
+    /** How many of the articles you read last open without Wi-Fi, besides those you saved. */
+    var wikiKeep: Int
+        get() = store.getInt("wikiKeep", 10)
+        set(v) = store.edit().putInt("wikiKeep", v).apply()
+
+    /** Web access turns itself off after this many minutes without use. */
+    var webIdle: Int
+        get() = store.getInt("webIdle", 15)
+        set(v) = store.edit().putInt("webIdle", v).apply()
+
+    /** A browser may add books and take copies, but change nothing. */
+    var webAddsOnly: Boolean
+        get() = store.getBoolean("webAddsOnly", false)
+        set(v) = store.edit().putBoolean("webAddsOnly", v).apply()
 
     /** Other Nooks you have seen on the Book club page, by number. */
     var clubSeen: Set<String>
@@ -174,6 +228,16 @@ class Prefs(context: Context) {
     var restored: Boolean
         get() = store.getBoolean("restored", false)
         set(v) = store.edit().putBoolean("restored", v).apply()
+
+    /** The copy on the storage also holds settings, catalogs without their logins, and feeds. */
+    var backupSettings: Boolean
+        get() = store.getBoolean("backupSettings", false)
+        set(v) = store.edit().putBoolean("backupSettings", v).apply()
+
+    /** The settings a new launcher found in the copy. They stay in it until you restore them or choose anew. */
+    var foundSettings: String?
+        get() = store.getString("foundSettings", null)
+        set(v) = store.edit().putString("foundSettings", v).apply()
 
     // ---------- our own reader ----------
 
@@ -203,4 +267,44 @@ class Prefs(context: Context) {
     var textEven: Boolean
         get() = store.getBoolean("textEven", true)
         set(v) = store.edit().putBoolean("textEven", v).apply()
+
+    /** Break long words at the end of a line. */
+    var textHyphens: Boolean
+        get() = store.getBoolean("textHyphens", true)
+        set(v) = store.edit().putBoolean("textHyphens", v).apply()
+
+    /** How a new paragraph begins: 0 as the book has it, 1 with an indent, 2 after a gap. */
+    var textParagraphs: Int
+        get() = store.getInt("textParagraphs", 0)
+        set(v) = store.edit().putInt("textParagraphs", v).apply()
+
+    /** Books you open for the first time show their own style. */
+    var ownStyle: Boolean
+        get() = store.getBoolean("ownStyle", false)
+        set(v) = store.edit().putBoolean("ownStyle", v).apply()
+
+    /** How much of a page turns it, from the edges only to most of it. See [dev.personal.nooklauncher.reader.Touch]. */
+    var tapSides: Int
+        get() = store.getInt("tapSides", 1)
+        set(v) = store.edit().putInt("tapSides", v).apply()
+
+    /** A swipe up or down on a page sets the light. */
+    var swipeLight: Boolean
+        get() = store.getBoolean("swipeLight", false)
+        set(v) = store.edit().putBoolean("swipeLight", v).apply()
+
+    /** Below the text: 0 chapter and page, 1 only the page, 2 nothing. */
+    var textFoot: Int
+        get() = store.getInt("textFoot", 0)
+        set(v) = store.edit().putInt("textFoot", v).apply()
+
+    /** Time and battery below the text too. */
+    var textClock: Boolean
+        get() = store.getBoolean("textClock", false)
+        set(v) = store.edit().putBoolean("textClock", v).apply()
+
+    /** Keep the words you look up in the list of the book. */
+    var keepWords: Boolean
+        get() = store.getBoolean("keepWords", true)
+        set(v) = store.edit().putBoolean("keepWords", v).apply()
 }

@@ -48,6 +48,9 @@ abstract class Screen(protected val host: MainActivity) {
     /** Turns the page: -1 or 1. */
     open fun turn(direction: Int) = Unit
 
+    /** A swipe down the screen by [way] dp, or up when it is negative. False when it means nothing here. */
+    open fun swipe(way: Float) = false
+
     /** Leaving the screen or the app: save what's unsaved. */
     open fun onLeave() = Unit
 

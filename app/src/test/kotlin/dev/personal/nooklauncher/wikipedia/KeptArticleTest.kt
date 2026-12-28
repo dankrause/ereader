@@ -20,6 +20,9 @@ class KeptArticleTest {
         assertEquals(KeptList.MOST_RECENT + 1, left.size)
         assertTrue(saved in left && read(60) in left && read(1) !in left)
         assertEquals(setOf("s") + (51..60).map { "r$it" }, KeptList.withFiles(left))
+        assertEquals(setOf("s"), KeptList.withFiles(left, 0))
+        assertEquals(26, KeptList.withFiles(left, 25).size)
+        assertEquals(listOf(saved), KeptList.cleared(left))
         assertEquals("saved for later is not read yet", "Read 60", KeptList.recent(left).first().title)
         assertEquals(listOf(saved), KeptList.saved(left))
     }

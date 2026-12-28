@@ -16,6 +16,13 @@ class FrontlightTest {
         assertEquals(100, Frontlight.next(98, 1))
     }
 
+    @Test fun severalStepsAtOnce() {
+        assertEquals(65, Frontlight.after(51, 3))
+        assertEquals(40, Frontlight.after(51, -3))
+        assertEquals(51, Frontlight.after(51, 0))
+        assertEquals(0, Frontlight.after(5, -9))
+    }
+
     @Test fun everyStepIsStillItselfOnTheDevice() {
         for (percent in 0..100 step 5) assertEquals(percent, Frontlight.percentOf(Frontlight.valueOf(percent)))
         assertEquals(255, Frontlight.valueOf(100))

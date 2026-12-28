@@ -95,7 +95,7 @@ fun bookKey(book: Epub.Info) =
 fun List<Book>.current(): Book? = filter { it.matches(Filter.READING) }.maxByOrNull { it.opened }
 
 /** Other books you started, then books you haven't opened, newest first. */
-fun List<Book>.upNext(): List<Book> {
+fun List<Book>.upNext(startedOnly: Boolean = false): List<Book> {
     val now = current()
-    return arrange(Filter.READING, Sort.RECENT).filter { it !== now } + arrange(Filter.UNREAD, Sort.RECENT)
+    return arrange(Filter.READING, Sort.RECENT).filter { it !== now } + if (startedOnly) emptyList() else arrange(Filter.UNREAD, Sort.RECENT)
 }

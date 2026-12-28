@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.books.BookStore
 import dev.personal.nooklauncher.device.LauncherPages
 import dev.personal.nooklauncher.device.WebState
@@ -26,9 +27,9 @@ import kotlin.concurrent.thread
  */
 @SuppressLint("StaticFieldLeak") // the application context
 object WebAccess {
-    const val IDLE_MINUTES = 15
     private const val TAG = "WebAccess"
-    private const val IDLE_MS = IDLE_MINUTES * 60_000L
+    /** Minutes without use, to choose from. */
+    val IDLE = listOf(5, 15, 30, 60)
     /** So many wrong codes bring a new one, and so many in all turn web access off. */
     private const val TRIES = 5
     private const val MOST_TRIES = 20
@@ -93,7 +94,8 @@ object WebAccess {
             changed()
             return
         }
-        use = WhileUsed(app, "web access", IDLE_MS, WebService::class.java) { stop("Web access turned off after $IDLE_MINUTES minutes without use.") }
+        val prefs = Prefs(app)
+        use = WhileUsed(app, "web access", prefs.webIdle * 60_000L, WebService::class.java) { stop("Web access turned off after ${prefs.webIdle} minutes without use.") }
         touch()
         Log.i(TAG, "on, port ${server?.port}")
         changed()
@@ -117,6 +119,13 @@ object WebAccess {
         use = null
         Log.i(TAG, "off. $why")
         changed()
+    }
+
+    /** Counts from now when it is on. */
+    @Synchronized
+    fun turnOffAfter(context: Context, minutes: Int) {
+        Prefs(context).webIdle = minutes
+        use?.waitFor(minutes * 60_000L)
     }
 
     /** Someone is using the page, so the time starts again. */

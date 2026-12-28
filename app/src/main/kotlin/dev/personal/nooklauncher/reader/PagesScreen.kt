@@ -1,8 +1,9 @@
 package dev.personal.nooklauncher.reader
 
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Typeface
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -12,21 +13,21 @@ import dev.personal.nooklauncher.MainActivity
 import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.passages
 import dev.personal.nooklauncher.club.Club
+import dev.personal.nooklauncher.device.Frontlight
 import dev.personal.nooklauncher.pages.MarginReach
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.Toolbar
 import dev.personal.nooklauncher.pages.addText
 import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.text
+import dev.personal.nooklauncher.settings.ReadingScreen
 import dev.personal.nooklauncher.system.turnOnWifi
 import dev.personal.nooklauncher.system.wifiIsOn
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.LightStepper
 import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.PAGE
-import dev.personal.nooklauncher.ui.Stepper
 import dev.personal.nooklauncher.ui.SwapGroup
-import dev.personal.nooklauncher.ui.SwapToggle
 import dev.personal.nooklauncher.ui.TARGET
 import dev.personal.nooklauncher.ui.Type
 import dev.personal.nooklauncher.ui.WHITE
@@ -51,6 +52,7 @@ import dev.personal.nooklauncher.wikipedia.Articles
 import dev.personal.nooklauncher.wikipedia.KeptArticle
 import dev.personal.nooklauncher.wikipedia.Wikipedia
 import dev.personal.nooklauncher.wikipedia.addSummary
+import java.util.Date
 
 /**
  * Text in pages, on the whole screen: what reading a book and reading an article have in common. Swipe or tap the sides to
@@ -92,6 +94,7 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
         private set
     private var firstWord = IntRange.EMPTY
     private var controls = false
+    private var used: TextStyle? = null
 
     override val fillsScreen = true
 
@@ -149,14 +152,18 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
         isUp = false
         waiting = true
         chosen = IntRange.EMPTY
-        open.use(style())
+        val style = prefs.textStyle(host, own)
+        // Its settings can have changed on another page.
+        val isSame = style == used
+        used = style
+        open.use(style)
         open.goOn()
         val now = sheet
         val place = wanted
         wanted = null
-        if (now != null && place == null) draw(now) else {
-            if (now != null) from = now
-            open.show(place ?: lastPlace()) {
+        if (now != null && place == null && isSame) draw(now) else {
+            if (now != null && place != null) from = now
+            open.show(place ?: now?.place ?: lastPlace()) {
                 if (from?.pageNumber == it.pageNumber) from = null
                 arrived(it)
             }
@@ -166,28 +173,28 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
         return root
     }
 
-    private fun style(): TextStyle {
-        val screen = host.resources.displayMetrics
-        val size = host.dp(prefs.textSize.toFloat()).toFloat()
-        val width = screen.widthPixels - 2 * host.dp(MARGINS[prefs.textMargins])
-        val height = screen.heightPixels - host.dp(PageView.TOP) - host.dp(PageView.BOTTOM)
-        return TextStyle(prefs.textFont, size, Math.round(size * LINES[prefs.textLines]).toFloat(), width.toFloat(), height.toFloat(), prefs.textEven, own)
-    }
-
     protected fun listenToFailures(to: OpenBook) {
         to.failed = { failed(it) }
     }
 
     // ---------- showing a page ----------
 
-    private fun footer(s: Sheet) = from?.let { "‹ Back to page ${it.pageNumber}" } ?: heading(s)
+    private fun footer(s: Sheet) = from?.let { "‹ Back to page ${it.pageNumber}" } ?: Footer.left(prefs.textFoot, heading(s))
+
+    /** Of the moment the page was drawn: nothing wakes the Nook to change it. */
+    private fun clock(): String {
+        if (!prefs.textClock) return ""
+        val battery = host.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.let { it.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / maxOf(1, it.getIntExtra(BatteryManager.EXTRA_SCALE, 100)) }
+        return listOfNotNull(DateFormat.getTimeFormat(host).format(Date()), level?.let { "$it%" }).joinToString(" · ")
+    }
 
     private var drawn = ""
 
     protected fun showPage(s: Sheet) {
         val marks = marked(s)
         drawn = marks.state
-        page.show(s, marks, footer(s), chosen)
+        page.show(s, marks, footer(s), Footer.right(prefs.textFoot, s.pageNumber, s.pages, clock()), chosen)
     }
 
     protected fun draw(s: Sheet) {
@@ -341,12 +348,23 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
     }
 
     /** Whether a point is in the part of the page where a tap doesn't turn it. */
-    protected fun isMiddle(x: Float) = x > page.width * SIDE && x < page.width * (1 - SIDE)
+    protected fun isMiddle(x: Float) = zone(x) == Touch.Zone.MIDDLE
+
+    private fun zone(x: Float) = Touch.zone(x, page.width.toFloat(), prefs.tapSides)
 
     protected fun beside(x: Float) {
-        if (x < page.width * SIDE) turn(if (prefs.bothForward) 1 else -1)
-        else if (x > page.width * (1 - SIDE)) turn(1)
-        else showControls()
+        when (zone(x)) {
+            Touch.Zone.LEFT -> turn(if (prefs.bothForward) 1 else -1)
+            Touch.Zone.RIGHT -> turn(1)
+            Touch.Zone.MIDDLE -> showControls()
+        }
+    }
+
+    /** Only on the text itself: what lies over it has a control for the light. */
+    override fun swipe(way: Float): Boolean {
+        if (!prefs.swipeLight || !isUp || controls || panel != Panel.NONE) return false
+        Frontlight.step(host, Touch.light(way))
+        return true
     }
 
     private fun held(x: Float, y: Float) {
@@ -524,7 +542,7 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
         panel = Panel.TEXT
         val anchor = sheet?.place ?: return@faces
         fun changed() {
-            open.use(style())
+            used = prefs.textStyle(host, own).also { open.use(it) }
             open.show(anchor) { arrived(it) }
         }
         showOver(null, textPanel(faces) { changed() })
@@ -544,89 +562,20 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
             head.addView(View(host), weight())
             head.addView(host.link("Done") { closeOver() }, host.size(-2f, TARGET))
             addView(head, host.size(-1f, TARGET))
-            if (own) ownSettings(changed) else plainSettings(faces, changed)
+            val choices = TextChoices(host, prefs, changed)
+            if (own) ownSettings(choices) else choices.addTo(this, faces)
+            val more = host.row()
+            more.addView(host.label(if (own) "" else if (hasOwn) "For every book." else "For every book and article.", Type.SMALL, color = GREY), weight())
+            more.addView(host.link("More reading settings ›") { host.open(ReadingScreen(host, tool)) }, host.size(-2f, TARGET))
+            addView(more, host.size(-1f, TARGET).margins(host, top = 6f))
         }
         return panelView
     }
 
-    private fun LinearLayout.ownSettings(changed: () -> Unit) {
-        val line = host.row()
-        line.addView(half("Size", sizeStepper(changed)), weight())
-        line.addView(half("Margins", choice(listOf("Small", "Normal", "Large"), prefs.textMargins) {
-            prefs.textMargins = it
-            changed()
-        }), weight().margins(host, left = 32f))
-        addView(line, host.size(-1f, TARGET).margins(host, top = 10f))
+    private fun LinearLayout.ownSettings(choices: TextChoices) {
+        choices.addOwn(this)
         addText("Fonts, lines and the right edge come from the book. Where it asks for no font of its own, you see yours, ${prefs.textFont}.", Type.LABEL, 12f, lines = 2)
         addText("The style is for this book only. Size and margins are for every book.", Type.SMALL, 8f, GREY, 2)
-    }
-
-    private fun LinearLayout.plainSettings(faces: List<Face>, changed: () -> Unit) {
-        val shown = with(Faces) { faces.named(prefs.textFont) }
-        val buttons = ArrayList<SwapToggle>()
-        // Your own fonts take the last places when there are more than fit.
-        val some = if (faces.size <= FONTS) faces else (faces.take(STOCK_FONTS) + faces.drop(STOCK_FONTS).takeLast(FONTS - STOCK_FONTS)).distinct()
-        some.chunked(FONTS_IN_ROW).forEachIndexed { r, names ->
-            val line = host.row()
-            names.forEachIndexed { i, face ->
-                val one = SwapToggle(host, face === shown, fontPainter(face)) {
-                    val me = buttons[r * FONTS_IN_ROW + i]
-                    buttons.forEach { b -> b.show(b === me) }
-                    prefs.textFont = face.name
-                    changed()
-                }
-                buttons.add(one)
-                line.addView(one, weight(1f, host.dp(TARGET)).margins(host, left = if (i == 0) 0f else 8f))
-            }
-            repeat(FONTS_IN_ROW - names.size) { line.addView(View(host), weight(1f, host.dp(TARGET)).margins(host, left = 8f)) }
-            addView(line, host.size(-1f, TARGET).margins(host, top = if (r == 0) 6f else 8f))
-        }
-        val first = host.row()
-        first.addView(half("Size", sizeStepper(changed)), weight())
-        first.addView(half("Lines", choice(listOf("Close", "Normal", "Wide"), prefs.textLines) {
-            prefs.textLines = it
-            changed()
-        }), weight().margins(host, left = 32f))
-        addView(first, host.size(-1f, TARGET).margins(host, top = 14f))
-        val second = host.row()
-        second.addView(half("Margins", choice(listOf("Small", "Normal", "Large"), prefs.textMargins) {
-            prefs.textMargins = it
-            changed()
-        }), weight())
-        second.addView(half("Right edge", width = 150f, control = choice(listOf("Even", "Ragged"), if (prefs.textEven) 0 else 1) {
-            prefs.textEven = it == 0
-            changed()
-        }), weight().margins(host, left = 32f))
-        addView(second, host.size(-1f, TARGET).margins(host, top = 12f))
-        addText((if (hasOwn) "For every book." else "For every book and article.") + " Put more fonts in the “Fonts” folder.", Type.SMALL, 10f, GREY)
-    }
-
-    private fun half(name: String, control: View, width: Float = 172f): View {
-        val line = host.row()
-        line.addView(host.label(name, Type.LABEL), weight())
-        line.addView(control, host.size(width, TARGET))
-        return line
-    }
-
-    private fun choice(names: List<String>, selected: Int, onPick: (Int) -> Unit) = SwapGroup(host, names.map { host.textPainter(it) }, names.map { 1f }, selected, onPick)
-
-    private fun sizeStepper(changed: () -> Unit) = Stepper(host, "${prefs.textSize}") {
-        val now = prefs.textSize
-        val new = (now + it * if (now + it > LARGE_SIZE) 2 else 1).coerceIn(SMALLEST, LARGEST)
-        if (new != now) {
-            prefs.textSize = new
-            changed()
-        }
-        "$new"
-    }
-
-    private fun fontPainter(face: Face) = { canvas: Canvas, paint: Paint, w: Float, h: Float ->
-        host.textPainter("", Type.TEXT)(canvas, paint, w, h)
-        paint.typeface = face.regular
-        while (paint.measureText(face.name) > w - host.dp(8f)) paint.textSize *= 0.95f
-        canvas.drawText(face.name, w / 2, h / 2 - (paint.ascent() + paint.descent()) / 2, paint)
-        paint.typeface = Typeface.SANS_SERIF
-        Unit
     }
 
     // ---------- words and passages ----------
@@ -748,21 +697,11 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
     }
 
     protected companion object {
-        val MARGINS = listOf(14f, 24f, 48f)
-        val LINES = listOf(1.28f, 1.44f, 1.68f)
         const val STATUS = 32f
-        /** The part of the width at each side that turns the page. */
-        const val SIDE = 0.3f
         /** The way back goes away after this many pages. */
         const val TURNS_BACK = 10
         const val TURNS_KEPT = 10
         const val SLOW_MS = 1000L
-        const val SMALLEST = 12
-        const val LARGE_SIZE = 24
-        const val LARGEST = 40
-        const val FONTS = 12
-        const val FONTS_IN_ROW = 4
-        const val STOCK_FONTS = 7
         const val MOST_MEANINGS = 4
         const val MOST_FIND = 60
         const val WIKIPEDIA = "Wikipedia"

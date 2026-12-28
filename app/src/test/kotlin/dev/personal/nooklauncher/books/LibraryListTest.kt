@@ -29,6 +29,8 @@ class LibraryListTest {
 
     @Test fun upNextIsStartedBooksThenNewest() = assertEquals(listOf(older, new, old), all.upNext())
 
+    @Test fun upNextCanLeaveOutWhatYouHaveNotStarted() = assertEquals(listOf(older), all.upNext(startedOnly = true))
+
     @Test fun filters() {
         assertEquals(listOf(done), all.arrange(Filter.FINISHED, Sort.RECENT))
         assertEquals(listOf(new, old), all.arrange(Filter.UNREAD, Sort.RECENT))
