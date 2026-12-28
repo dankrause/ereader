@@ -227,6 +227,10 @@ class BookStore private constructor(private val context: Context) : SQLiteOpenHe
         saveWord(it, book.key, word)
     }
 
+    fun removeWord(book: Book, word: Word) = change(book.key, true, { r -> r.copy(words = r.words.filter { it.made != word.made }) }) {
+        it.execSQL("delete from words where book_key = ? and made = ?", arrayOf<Any>(book.key, word.made))
+    }
+
     /** Adds what is missing here; what you did in our reader always stays. [opened] is when each book was last read. */
     fun addReadings(all: Map<String, Reading>, opened: Map<String, Long>) = work {
         inTransaction { db ->

@@ -15,6 +15,7 @@ import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.Mark
 import dev.personal.nooklauncher.books.PassageList
 import dev.personal.nooklauncher.books.Reached
+import dev.personal.nooklauncher.books.Word
 import dev.personal.nooklauncher.pages.ListRow
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.addPages
@@ -55,7 +56,8 @@ class PartsScreen(
     host: MainActivity, private val reader: ReaderScreen, private val open: OpenBook, private val book: Book, private var tab: Int, private val here: Sheet
 ) : Screen(host) {
     private var contents: List<ContentsLine>? = null
-    private var sentences: List<Hit>? = null
+    /** Each word with its sentence. One you removed since is still among them. */
+    private var sentences: List<Pair<Word, Hit>>? = null
     private var page = -1
     private val passages = PassageList(host, book, { Reached(here.number, here.page.end) }, { passage, pages -> reader.goTo(Place(passage.chapter, passage.from), pages) }) {
         page = 0
@@ -92,7 +94,7 @@ class PartsScreen(
         }
         val words = store.reading(book.key).words
         if (tab == 3 && sentences == null && words.isNotEmpty()) open.sentences(words) {
-            sentences = it
+            sentences = words.zip(it)
             loaded(3)
         }
     }
@@ -117,7 +119,15 @@ class PartsScreen(
             ListRow(MARK_ROW + LINE * lines(mark.text, 2)) { bookmark(mark) }
         }
         2 -> passages.rows()
-        else -> if (store.reading(book.key).words.isEmpty()) emptyList() else sentences?.map { hit -> ListRow(WORD_ROW) { hitRow(host, hit) { go(hit.place.chapter, hit.place.at) } } }
+        else -> words()
+    }
+
+    private fun words(): List<ListRow>? {
+        val words = store.reading(book.key).words
+        if (words.isEmpty()) return emptyList()
+        return sentences?.filter { it.first in words }?.map { (word, hit) ->
+            ListRow(WORD_ROW) { hitRow(host, hit, { host.open(WordScreen(host, reader, book, word, hit)) }) { reader.goTo(hit.place) } }
+        }
     }
 
     private fun lines(text: String, most: Int) = if (text.isEmpty()) 0 else minOf(most, host.lineCount(text, Type.TEXT))
@@ -199,14 +209,18 @@ private fun contentsRow(host: MainActivity, line: ContentsLine, isHere: Boolean,
 
 private const val WORD_ROW = 66f
 
-/** A passage around some words, which are bold, and its page. */
-private fun hitRow(host: MainActivity, hit: Hit, onTap: () -> Unit): View {
+/** The words that were found are bold. */
+private fun Hit.passage() = SpannableStringBuilder(before).append(words).append(after).also {
+    it.setSpan(StyleSpan(Typeface.BOLD), before.length, before.length + words.length, 0)
+}
+
+/** A passage around some words, and its page. With [onMore] it has the dots that open its details. */
+private fun hitRow(host: MainActivity, hit: Hit, onMore: (() -> Unit)? = null, onTap: () -> Unit): View {
     val box = host.column()
     val row = host.row()
-    val words = SpannableStringBuilder(hit.before).append(hit.words).append(hit.after)
-    words.setSpan(StyleSpan(Typeface.BOLD), hit.before.length, hit.before.length + hit.words.length, 0)
-    row.addView(host.text("", Type.TEXT, 3).apply { text = words }, weight())
+    row.addView(host.text("", Type.TEXT, 3).apply { text = hit.passage() }, weight())
     row.addView(host.label("${hit.page}", Type.LABEL, color = GREY), host.size(-2f, -2f).margins(host, left = 14f))
+    onMore?.let { row.addView(host.dots(it)) }
     box.addView(row, host.size(-1f, WORD_ROW - 1))
     box.addView(host.rule())
     box.setOnClickListener { onTap() }
@@ -224,6 +238,24 @@ class MarkScreen(host: MainActivity, private val reader: ReaderScreen, private v
         line.addView(host.mainButton("Go to the page") { reader.goTo(Place(mark.chapter, mark.from), 2) }, weight(1f, host.dp(ACTION)))
         line.addView(host.confirmButton("Remove", "Tap again to remove") {
             store.removeMark(book, mark)
+            host.back()
+        }, weight(1f, host.dp(ACTION)).margins(host, left = 10f))
+        screen.addView(line, host.size(-1f, ACTION).margins(host, top = 20f))
+        return screen
+    }
+}
+
+/** One word you looked up, and what you can do with it. */
+class WordScreen(host: MainActivity, private val reader: ReaderScreen, private val book: Book, private val word: Word, private val hit: Hit) : Screen(host) {
+    override fun build(): View {
+        val screen = host.page()
+        screen.addView(host.header("Word", { host.back() }))
+        screen.addText("Page ${hit.page}", Type.SMALL, 0f, GREY)
+        screen.addView(host.text("", Type.MEDIUM, 12).apply { text = hit.passage() }, host.size(-1f, -2f).margins(host, top = 14f))
+        val line = host.row()
+        line.addView(host.mainButton("Go to the page") { reader.goTo(hit.place, 2) }, weight(1f, host.dp(ACTION)))
+        line.addView(host.confirmButton("Remove", "Tap again to remove") {
+            store.removeWord(book, word)
             host.back()
         }, weight(1f, host.dp(ACTION)).margins(host, left = 10f))
         screen.addView(line, host.size(-1f, ACTION).margins(host, top = 20f))

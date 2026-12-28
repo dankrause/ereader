@@ -82,7 +82,7 @@ Books look much as in the Nook’s own reader: the book’s sizes, indents, marg
 - **Contents** show the page of every chapter. A place at the start of a chapter is recognized without reading its text, which keeps long books quick.
 - The contents are worked out while you read, the first time a book is open: after the page is shown, one file of the book at a time, so that a tap goes first. That pauses when you leave the page or the Nook sleeps. A book whose own contents have only one line gets them from the headings in its text.
 - They are kept in the launcher’s cache, a small file for each book. They are made again when the book’s file changed, after every installation of the launcher, and when Android cleared the cache. Those of removed books go with the next scan of the library.
-- **Dictionary:** Open English WordNet 2025, packed by `tools/dictionary.py`. Words you look up are kept with their sentence.
+- **Dictionary:** Open English WordNet 2025, packed by `tools/dictionary.py`. Words you look up are kept with their sentence until you remove them.
 - **Wikipedia:** a button beside Highlight, Add note and Find in book looks the chosen words up in the English Wikipedia. The panel shows the best match, its summary and three others to choose from, because the first is often wrong for names in novels.
   - One request brings all of them, so choosing another needs no connection. Looking something up keeps nothing. “Open article” and “Save for later” do, as described under Wikipedia.
   - Wikipedia sees the words, the Nook’s internet address and the launcher’s version, never the book. Nothing is asked before you tap the button.
