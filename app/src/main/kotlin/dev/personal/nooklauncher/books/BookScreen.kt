@@ -15,14 +15,13 @@ import dev.personal.nooklauncher.club.ReadTogetherScreen
 import dev.personal.nooklauncher.club.Together
 import dev.personal.nooklauncher.online.Online
 import dev.personal.nooklauncher.online.OnlineClubScreen
+import dev.personal.nooklauncher.pages.FittedColumn
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.Tool
-import dev.personal.nooklauncher.pages.addText
 import dev.personal.nooklauncher.pages.coverView
 import dev.personal.nooklauncher.pages.header
 import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.page
-import dev.personal.nooklauncher.pages.text
 import dev.personal.nooklauncher.pages.textSection
 import dev.personal.nooklauncher.ui.ACTION
 import dev.personal.nooklauncher.ui.GREY
@@ -30,7 +29,6 @@ import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.SwapToggle
 import dev.personal.nooklauncher.ui.TARGET
 import dev.personal.nooklauncher.ui.Type
-import dev.personal.nooklauncher.ui.column
 import dev.personal.nooklauncher.ui.dp
 import dev.personal.nooklauncher.ui.label
 import dev.personal.nooklauncher.ui.link
@@ -159,14 +157,15 @@ class BookScreen(host: MainActivity, private val path: String) : Screen(host) {
     }
 
     private fun details(book: Book): View {
-        val box = host.column()
-        box.addView(host.text(book.title, Type.BOOK, 4, bold = true))
-        box.addText(book.authors, Type.MEDIUM, 7f, lines = 2)
-        box.addText(book.series.orEmpty(), Type.LABEL, 5f, lines = 2)
-        box.addText(listOf(book.details, languageName(book.language)).filter { it.isNotEmpty() }.joinToString(" · "), Type.SMALL, 5f, GREY)
-        box.addText(book.subjects, Type.SMALL, 5f, GREY, 2)
-        box.addText(readingLine(book), Type.SMALL, 5f, GREY)
-        box.addText(book.heading, Type.SMALL, 5f, GREY)
+        val box = FittedColumn(host)
+        val details = listOf(book.details, languageName(book.language)).filter { it.isNotEmpty() }.joinToString(" · ")
+        box.addGiving(book.title, Type.BOOK, 0f, most = 4, least = 1, rank = 0, bold = true)
+        box.addGiving(book.authors, Type.MEDIUM, 7f, most = 2, least = 1, rank = 1)
+        box.addGiving(book.series.orEmpty(), Type.LABEL, 5f, most = 2, least = 0, rank = 4)
+        box.addGiving(details, Type.SMALL, 5f, most = 1, least = 0, rank = 3, color = GREY)
+        box.addGiving(book.subjects, Type.SMALL, 5f, most = 2, least = 0, rank = 6, color = GREY)
+        box.addGiving(readingLine(book), Type.SMALL, 5f, most = 1, least = 0, rank = 2, color = GREY)
+        box.addGiving(book.heading, Type.SMALL, 5f, most = 1, least = 0, rank = 5, color = GREY)
         box.addView(View(host), LinearLayout.LayoutParams(MATCH, 0, 1f))
 
         val actions = host.row()

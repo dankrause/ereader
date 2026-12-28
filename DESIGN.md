@@ -69,6 +69,7 @@ Ten sizes, named in `ui/Views.kt` as `Type`, and none in between. Roboto in regu
 - Bold marks what you tap or look for: names in a list, links, buttons. Filters and sorting are regular, so they stay behind the main tabs.
 - People don’t know what a launcher is. Say “this version”, “the Nook” or what it does; only the name Nook Launcher stays.
 - Cut long text at the end of a whole line, with “…”.
+- Beside a cover, the buttons always have their place. When the texts above them are too tall together, the least important give up lines first, subjects before all others (`FittedColumn`).
 
 ## Grays
 

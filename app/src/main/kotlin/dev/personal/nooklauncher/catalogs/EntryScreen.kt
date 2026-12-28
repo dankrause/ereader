@@ -9,7 +9,7 @@ import android.widget.TextView
 import dev.personal.nooklauncher.MainActivity
 import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.CoverSize
-import dev.personal.nooklauncher.pages.addText
+import dev.personal.nooklauncher.pages.FittedColumn
 import dev.personal.nooklauncher.pages.header
 import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.page
@@ -113,12 +113,12 @@ open class EntryScreen(host: MainActivity, private val catalog: Catalog, private
     }
 
     private fun details(): View {
-        val box = host.column()
-        box.addView(host.text(entry.title, Type.BOOK, 4, bold = true))
-        box.addText(entry.by, Type.MEDIUM, 7f, lines = 2)
-        box.addText(entry.series, Type.LABEL, 5f, lines = 2)
-        box.addText(entry.details, Type.SMALL, 5f, GREY)
-        box.addText(entry.subjects, Type.SMALL, 5f, GREY, 2)
+        val box = FittedColumn(host)
+        box.addGiving(entry.title, Type.BOOK, 0f, most = 4, least = 1, rank = 0, bold = true)
+        box.addGiving(entry.by, Type.MEDIUM, 7f, most = 2, least = 1, rank = 1)
+        box.addGiving(entry.series, Type.LABEL, 5f, most = 2, least = 0, rank = 3)
+        box.addGiving(entry.details, Type.SMALL, 5f, most = 1, least = 0, rank = 2, color = GREY)
+        box.addGiving(entry.subjects, Type.SMALL, 5f, most = 2, least = 0, rank = 4, color = GREY)
         box.addView(statusLine(2), host.size(-1f, -2f).margins(host, top = 5f))
         box.addView(View(host), LinearLayout.LayoutParams(MATCH, 0, 1f))
         state = host.text("", Type.SMALL, 3)
