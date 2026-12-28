@@ -5,21 +5,18 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.view.MotionEvent
 import android.view.View
 import dev.personal.nooklauncher.R
 import dev.personal.nooklauncher.device.EInk
 import dev.personal.nooklauncher.ui.BLACK
-import dev.personal.nooklauncher.ui.DIM
 import dev.personal.nooklauncher.ui.WHITE
 import dev.personal.nooklauncher.ui.dp
 
-/** In the order of the bar. One that [isOff] is gray and does nothing yet. */
-enum class Tool(val icon: Int, val isOff: Boolean = false) {
+/** In the order of the bar. */
+enum class Tool(val icon: Int) {
     LIBRARY(R.drawable.ic_library), WIKIPEDIA(R.drawable.ic_wikipedia), CATALOGS(R.drawable.ic_catalogs), OPEN_BOOK(R.drawable.ic_open_book),
-    FEEDS(R.drawable.ic_feeds, isOff = true), CLUB(R.drawable.ic_friends), SETTINGS(R.drawable.ic_settings)
+    FEEDS(R.drawable.ic_feeds), CLUB(R.drawable.ic_friends), SETTINGS(R.drawable.ic_settings)
 }
 
 /**
@@ -31,7 +28,6 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
     private val tools = Tool.values()
     private val icons = tools.map { BitmapFactory.decodeResource(resources, it.icon) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val offPaint = Paint().apply { colorFilter = PorterDuffColorFilter(DIM, PorterDuff.Mode.SRC_IN) }
     private var down: Tool? = null
 
     /** The page that is open gets a mark above its icon. */
@@ -43,7 +39,7 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
             EInk.invalidate(this, EInk.DU)
         }
 
-    /** Tools with a dot: the book club when a Nook is nearby, the settings when there is a new version. */
+    /** Tools with a dot: the book club when a Nook is nearby, the feeds when there are new articles, the settings when there is a new version. */
     var badges = emptySet<Tool>()
         set(value) {
             if (value == field) return
@@ -69,7 +65,7 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
         canvas.drawCircle(width / 2f, middle, d(RADIUS - 0.75f), paint)
         icons.forEachIndexed { i, icon ->
             val y = if (i == Tool.OPEN_BOOK.ordinal) middle else line + d(26.5f)
-            canvas.drawBitmap(icon, (i + 0.5f) * cell - icon.width / 2f, y - icon.height / 2f, if (tools[i].isOff) offPaint else paint)
+            canvas.drawBitmap(icon, (i + 0.5f) * cell - icon.width / 2f, y - icon.height / 2f, paint)
         }
         for (tool in badges) {
             val x = (tool.ordinal + 0.5f) * cell + d(14.5f)
@@ -88,7 +84,7 @@ class Toolbar(context: Context, private val onTool: (Tool) -> Unit) : View(conte
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> down = under
             MotionEvent.ACTION_CANCEL -> down = null
-            MotionEvent.ACTION_UP -> if (down == under && !under.isOff) onTool(under)
+            MotionEvent.ACTION_UP -> if (down == under) onTool(under)
         }
         return true
     }

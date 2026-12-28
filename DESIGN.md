@@ -111,8 +111,7 @@ Use these before drawing a new one. Black means on or chosen, everywhere.
 - The Wi-Fi and the battery in the status bar are built from the same blocks, both 14 high. Without a connection the Wi-Fi is gray with a small x in its free corner, never a slash.
 - Only the toolbar, the status bar, the grid and list switch and the delete key of the number pad have icons without a word. A new icon needs one beside it.
 - The bookmark is a black ribbon of 16 × 25 at the top right of a page. A tap on it removes it.
-- A toolbar icon in `DIM` is for something that isn’t there yet (`Tool.isOff`). A tap on it does nothing.
-- The badge is a black dot of 9 dp with a white ring on a toolbar icon (`Toolbar.badges`). It says that something is there, never how much. Only Book club and Settings have one, Settings for a new version.
+- The badge is a black dot of 9 dp with a white ring on a toolbar icon (`Toolbar.badges`). It says that something is there, never how much. Only Feeds, Book club and Settings have one: Feeds for new articles when it looks by itself, Settings for a new version.
 - What you marked in a book has a solid line; what only others marked has a dotted one. A box in the margin has the first letter of who wrote a note, two letters when names begin alike, or the number of notes.
 - A passage several people marked appears once, with a name in front of each note. Yours says “You”.
 
@@ -121,12 +120,13 @@ Use these before drawing a new one. Black means on or chosen, everywhere.
 - **Order:** title, an optional gray line, tabs, content, page links. The toolbar stays below.
 - **Back** is the arrow beside the title. Pages the toolbar opens have none.
 - **Lists** turn with Previous and Next or a swipe. In alphabetical order, from 3 pages up, letter groups jump to a part.
+- **Articles** in a list are bold until you have read them.
 - **Rows** have a bold name, a gray detail below, and at the end “›” for a list inside or “•••” for details when a tap does something else.
 - **Covers** open the book; the title below opens its details.
 - **Empty pages** say so in a sentence, and offer the next step if there is one.
 - **Loading:** stay on the current page and say so in its gray line. Open the new page when it is complete.
 - **The reader’s page** has the whole screen, with the chapter and page number in gray below. The controls lie over it, so the page never moves for them.
-- **Panels** over a page are white, with one line towards the page. A tap on the page closes them.
+- **Panels** over a page are white, with one line towards the page. A tap on the page closes them. Only what follows the end of an article stays: it comes by itself when there is room below the text, otherwise with the next page turn.
 - **Quick settings** hold the light, Wi-Fi and web access, and nothing else. They go white before they close, because covers may be below.
 - **Problems** show where they happened, in words, or on a page of their own when there is no such place.
 

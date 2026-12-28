@@ -129,6 +129,12 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
     /** From the panel with its summary. This page lies under the article then. */
     protected open fun openArticle(article: KeptArticle) = host.open(ArticleScreen(host, article, title))
 
+    /** A page turn after the last page. */
+    protected open fun pastEnd() = showControls()
+
+    /** What the controls have at both sides of the page number, when that isn't a part back and a part on. */
+    protected open fun besidePages(): Pair<View?, View?>? = null
+
     /** The way back at the bottom of the controls, when no jump began on another page. */
     protected open fun wayBack(): View? = null
 
@@ -266,7 +272,7 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
         if (panel == Panel.TEXT || !isUp) return
         if (direction > 0 && now.isLast || direction < 0 && now.isFirst) {
             // Past the last page there is only what you can do next.
-            if (direction > 0) showControls()
+            if (direction > 0) pastEnd()
             return
         }
         if (controls || panel != Panel.NONE && panel != Panel.CHOOSE) closeOver()
@@ -320,7 +326,7 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
         when {
             panel == Panel.TEXT -> return
             panel == Panel.WORD || panel == Panel.CHOOSE -> return moveEnd(x, y)
-            controls || panel != Panel.NONE -> return closeOver()
+            controls || panel != Panel.NONE && panel != Panel.END -> return closeOver()
         }
         if (tappedMark(now, x, y)) return
         val back = from
@@ -376,7 +382,7 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
 
     // ---------- what lies over the page ----------
 
-    protected enum class Panel { NONE, GO_TO, TEXT, WORD, CHOOSE, MARK, WIKIPEDIA }
+    protected enum class Panel { NONE, GO_TO, TEXT, WORD, CHOOSE, MARK, WIKIPEDIA, LINK, END }
 
     protected var panel = Panel.NONE
 
@@ -426,32 +432,41 @@ abstract class PagesScreen(host: MainActivity) : Screen(host) {
 
     private fun pageStrip(s: Sheet) = strip(false, lower = Toolbar.HEIGHT - Toolbar.RISE + 10f, upper = 0f) {
         val where = host.row()
-        where.addView(host.link("‹ $part") { open.chapter(s, -1) { jumped(it) } }, host.size(80f, TARGET))
-        val left = when (s.left) {
+        val beside = besidePages()
+        val (back, on) = beside ?: Pair(host.link("‹ $part") { open.chapter(s, -1) { jumped(it) } }, host.link("$part ›") { open.chapter(s, 1) { jumped(it) } })
+        val wide = if (beside == null) 80f else 130f
+        where.addView(back ?: View(host), host.size(wide, TARGET))
+        val left = when (if (beside == null) s.left else null) {
             null -> ""
             0 -> " · last page of this ${part.lowercase()}"
             else -> " · ${s.left} left in this ${part.lowercase()}"
         }
         where.addView(host.label("Page ${s.pageNumber} of ${s.pages}$left", Type.LABEL).apply { gravity = Gravity.CENTER }, weight())
-        where.addView(host.link("$part ›") { open.chapter(s, 1) { jumped(it) } }.apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }, host.size(80f, TARGET))
+        (on as? TextView)?.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        where.addView(on ?: View(host), host.size(wide, TARGET))
         addView(where, host.size(-1f, TARGET))
-        val names = (0..9).map { if (it == 0) "Start" else "${it}0%" }
-        addView(SwapGroup(host, names.map { host.textPainter(it) }, names.map { 1f }, ((s.pageNumber - 1) * 10 / maxOf(1, s.pages)).coerceIn(0, 9)) {
-            open.show(1 + s.pages * it / 10) { sheet -> jumped(sheet) }
-        }, host.size(-1f, TARGET))
+        // Short things need no jumps.
+        if (beside == null) addJumps(s)
         val last = host.row()
         last.addView(host.label("Light", Type.LABEL), host.size(46f, -2f))
         last.addView(LightStepper(host), host.size(132f, TARGET))
         last.addView(View(host), weight())
-        val back = from?.let { back ->
+        val way = from?.let { back ->
             host.link("‹ Back to page ${back.pageNumber}") {
                 from = null
                 open.show(back.place) { arrived(it) }
             }
         } ?: wayBack()
-        back?.let { last.addView(it, host.size(-2f, TARGET).margins(host, right = 20f)) }
+        way?.let { last.addView(it, host.size(-2f, TARGET).margins(host, right = 20f)) }
         last.addView(host.link("Go to page ›") { showGoTo() }, host.size(-2f, TARGET))
         addView(last, host.size(-1f, TARGET).margins(host, top = 10f))
+    }
+
+    private fun LinearLayout.addJumps(s: Sheet) {
+        val names = (0..9).map { if (it == 0) "Start" else "${it}0%" }
+        addView(SwapGroup(host, names.map { host.textPainter(it) }, names.map { 1f }, ((s.pageNumber - 1) * 10 / maxOf(1, s.pages)).coerceIn(0, 9)) {
+            open.show(1 + s.pages * it / 10) { sheet -> jumped(sheet) }
+        }, host.size(-1f, TARGET))
     }
 
     // ---------- going to a page ----------

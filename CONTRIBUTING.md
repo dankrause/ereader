@@ -26,8 +26,9 @@ We follow Android’s separation of screens from data, one owner for each piece 
 | `books` | The library: `BookStore` (database), `Book`, `Browse` (sorting, filters, search), `Epub`, `Covers`, `Backup`, and its screens |
 | `reader` | Our reader. Without Android: `EpubFile`, `Markup`, `Css`, `ChapterReader` (a file of the book to text), `Layout` (text to pages), `Contents`, `Hyphens`, `Dictionary`, `Tree` (a web page as a tree), `ArticleFile` (the text of an article to an EPUB). With it: `OpenBook` (the book on its thread), `Faces` (fonts), `PageView`, `PagesScreen` (what reading a book and an article share), and its screens |
 | `wikipedia` | Articles of Wikipedia. Without Android: `PageReader` (a page to the text of an article), `TableWriter`, `Formula`, `ArticleExtras` (what it has beside its text), `KeptArticle` (the list of them, and which stay). With it: `Wikipedia` (the requests; its answers are read without Android), `Articles` (fetching and keeping), `SummaryView`, and its screens |
+| `feeds` | RSS and Atom. Without Android: `FeedReader` (a feed, OPML, and the feeds a website names), `MainText` (the article in a web page), `PageWriter` (that to the text of an article), `Story` (feeds, articles and which stay), `StoryFile`, `Lines` (wording). With it: `Web` (the requests), `Feeds` (looking, fetching and keeping), and its screens |
 | `catalogs` | OPDS: `Opds` (reading), `Net` (HTTPS and logins), `Downloads`, `Catalogs`, `WebCovers`, and its screens |
-| `web` | `WebApi`, `WebAccess` (on, off, code), `Qr`, and its screen. The page itself is in `assets/web/` |
+| `web` | `WebApi`, `WebAccess` (on, off, code), `Qr` and `QrView`, and its screen. The page itself is in `assets/web/` |
 | `club` | `Club` (on, off, who is there), `Nearby`, `Members`, `Meeting` (connecting), `Secret` and `Talk` (encryption), `ClubApi` (what a member may ask), `Shelf`, `Circles` and `Together` (reading together), `Written` (your annotations as others may see them), `Mailbox`, `Depot` and `Post` (the online mailbox), and its screens |
 | online | Clubs with an account: Online (exchanging, files, what waits to be sent), Account, Service (the requests), Clubs (what the service says about a club), State (what this Nook keeps), ClubText (wording), and its screens |
 | updates | Updates (looking, fetching, installing), Release (what update.json says), and its screen |
@@ -39,7 +40,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 
 - Put code with the feature it belongs to. Move it to `pages`, `system` or `common` when a second user appears, not before.
 - A screen ends in `Screen`. Small screens that belong together share a file ending in `Screens`. A view that one screen uses can stay beside it, in a file ending in `View`.
-- Split a file when it does two jobs. Past about 400 lines, ask whether it does. The longest are `Online` (841), `PagesScreen` (758), `BookStore` (722), `Club` (647), `VoteScreens` (614), `ClubScreens` (603), `OpenBook` (535) and `TogetherScreens` (504).
+- Split a file when it does two jobs. Past about 400 lines, ask whether it does. The longest are `Online` (841), `PagesScreen` (773), `BookStore` (722), `Club` (647), `VoteScreens` (614), `ClubScreens` (603), `Feeds` (543), `OpenBook` (535) and `TogetherScreens` (504).
 
 ## Layers
 
@@ -48,7 +49,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 3. **`system` and `device`** talk to Android and the Nook.
 
 - Only the top layer uses views. The others never import `pages`, `ui` or a screen.
-- Each piece of data has one owner: books, notes, marks, shelves, tags and what the reader keeps in `BookStore`, settings in `Prefs`, downloads in `Downloads`, articles in `Articles`. Screens ask the owner to change something, then redraw from what it reports.
+- Each piece of data has one owner: books, notes, marks, shelves, tags and what the reader keeps in `BookStore`, settings in `Prefs`, downloads in `Downloads`, articles of Wikipedia in `Articles`, feeds and their articles in `Feeds`. Screens ask the owner to change something, then redraw from what it reports.
 - Logic that can do without Android stays without it, so that it can be tested on the computer.
 - The status bar app reaches the launcher in two ways: it opens a page (`LauncherPages`), or asks `WebProvider` about web access, which answers only an app signed with our key.
 
@@ -83,7 +84,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 **Nothing of ours may run while the screen is off.** With the light and Wi-Fi off, our apps use no extra power.
 
 - Listen for broadcasts and settings only while visible. No alarms, and no timers that repeat.
-- What has to happen now and then while the launcher is on screen uses the status bar’s minute (`StatusBar.onMinute`). That stands still in a book, where the turning of pages stands in for it (`Club.pageTurned`). `Nearby` sends one message every 5 minutes, `Together` asks those it knows at most every 10, and `Mailbox` looks at most every 30, or a minute after you did something others wait for. The look for updates happens at most once a day.
+- What has to happen now and then while the launcher is on screen uses the status bar’s minute (`StatusBar.onMinute`). That stands still in a book, where the turning of pages stands in for it (`Club.pageTurned`). `Nearby` sends one message every 5 minutes, `Together` asks those it knows at most every 10, and `Mailbox` looks at most every 30, or a minute after you did something others wait for. `Feeds` looks at most every 3 hours, and only if you chose that. The look for updates happens at most once a day.
 - Only `system/Awake.kt` may hold a lock, and it always sets an end. A `postDelayed` stands still while the Nook sleeps, so a lock that doesn’t keep it awake is also released when the launcher leaves the screen.
 - Four things may keep the Nook awake, and only after you start them: downloads (until 15 minutes after the last progress), web access (15 minutes without use), a connected Book club member (the same) and installing an update (until 5 minutes after the last progress, and 9 for installing).
 - To measure, unplug the Nook for a night, then read `adb shell dumpsys batterystats`. It never sleeps fully on USB.

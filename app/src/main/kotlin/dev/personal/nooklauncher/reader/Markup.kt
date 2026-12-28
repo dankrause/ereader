@@ -4,7 +4,13 @@ package dev.personal.nooklauncher.reader
  * Goes through the tags and the text of HTML or XML. Books are full of small mistakes, so nothing here is an error:
  * what isn't understood is taken for text or left out. No Android here.
  */
-abstract class Markup(private val source: String) {
+abstract class Markup(
+    private val source: String,
+    /** A page from the web, where the value of an attribute often has a ">" in it. */
+    private val isWeb: Boolean = false,
+    /** Whether names keep what is before a ":", as in "media:title". */
+    private val prefixes: Boolean = false
+) {
     /** [inside] is what stands between the name and the ">", see [attribute]. */
     protected abstract fun open(name: String, inside: String, empty: Boolean)
     protected abstract fun close(name: String)
@@ -35,7 +41,7 @@ abstract class Markup(private val source: String) {
             for (i in at + 9 until maxOf(at + 9, end - 3)) put(source[i])
             return end
         }
-        val end = source.indexOf('>', at)
+        val end = if (isWeb) endOf(at) else source.indexOf('>', at)
         if (end < 0) return n
         val closing = at + 1 < n && source[at + 1] == '/'
         val begin = if (closing) at + 2 else at + 1
@@ -47,7 +53,7 @@ abstract class Markup(private val source: String) {
             put('<')
             return at + 1
         }
-        val name = source.substring(begin, stop).substringAfterLast(':').lowercase()
+        val name = source.substring(begin, stop).let { if (prefixes) it else it.substringAfterLast(':') }.lowercase()
         if (closing) {
             close(name)
             return end + 1
@@ -56,10 +62,23 @@ abstract class Markup(private val source: String) {
         open(name, source.substring(stop, if (empty) maxOf(stop, end - 1) else end), empty)
         if (!empty && name in SKIPPED) {
             close(name)
-            val over = source.indexOf("</", end).let { if (it < 0) n else it }
-            return after(">", over)
+            // A script can have the end of other elements in its texts.
+            val over = source.indexOf("</$name", end, ignoreCase = true).let { if (it < 0) source.indexOf("</", end) else it }
+            return after(">", if (over < 0) n else over)
         }
         return end + 1
+    }
+
+    /** The ">" of a tag that isn't between quotes. A quote that never ends doesn't count. */
+    private fun endOf(at: Int): Int {
+        var i = at
+        while (i < source.length) {
+            val c = source[i]
+            if (c == '>') return i
+            if ((c == '"' || c == '\'') && source[i - 1] == '=') i = source.indexOf(c, i + 1).takeIf { it in 0..i + MOST_VALUE } ?: return source.indexOf('>', at)
+            i++
+        }
+        return -1
     }
 
     private fun entity(at: Int, n: Int): Int {
@@ -76,6 +95,7 @@ abstract class Markup(private val source: String) {
 
     companion object {
         private const val MOST_ENTITY = 10
+        private const val MOST_VALUE = 50_000
         private val SKIPPED = setOf("script", "style")
 
         /** The value of an attribute, with its entities resolved. */

@@ -19,8 +19,16 @@ import dev.personal.nooklauncher.books.foldTitle
 import dev.personal.nooklauncher.books.freeFile
 import dev.personal.nooklauncher.books.named
 import dev.personal.nooklauncher.books.peopleOf
+import dev.personal.nooklauncher.catalogs.Catalogs
+import dev.personal.nooklauncher.catalogs.Net
 import dev.personal.nooklauncher.catalogs.Problem
 import dev.personal.nooklauncher.club.Mailbox
+import dev.personal.nooklauncher.feeds.Address
+import dev.personal.nooklauncher.feeds.FeedReader
+import dev.personal.nooklauncher.feeds.Feeds
+import dev.personal.nooklauncher.feeds.FoundFeed
+import dev.personal.nooklauncher.feeds.Lines
+import dev.personal.nooklauncher.feeds.Web
 import dev.personal.nooklauncher.system.BadRequest
 import dev.personal.nooklauncher.system.HttpServer
 import dev.personal.nooklauncher.system.Reply
@@ -42,6 +50,7 @@ import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
+import okhttp3.HttpUrl
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -105,6 +114,8 @@ class WebApi(private val context: Context) {
                 "file" -> file(File(book(part.getOrNull(1)).path))
                 "zip" -> zip(part.getOrNull(1))
                 "club" -> json(club())
+                "feeds" -> json(feeds())
+                "feedlist" -> Reply.bytes(200, "text/x-opml; charset=utf-8", FeedReader.toOpml(Feeds.shelf.feeds).toByteArray(), download("Feeds from the Nook.opml"))
                 "backup" -> Reply.bytes(200, JSON, store.copyText().toByteArray(), download("Nook notes and marks.json"))
                 else -> HttpServer.error(404, "Not found")
             }
@@ -143,6 +154,16 @@ class WebApi(private val context: Context) {
     }
 
     private fun club() = JSONObject().put("mailbox", Mailbox.isOn)
+
+    private fun feeds(): JSONObject {
+        val shelf = Feeds.shelf
+        val all = JSONArray()
+        for (feed in shelf.feeds.sortedBy { it.name.lowercase() }) {
+            val about = if (feed.problem.isNotEmpty()) "Didn’t answer the last time" else Lines.articles(shelf.of(feed).size)
+            all.put(JSONObject().put("address", feed.address).put("name", feed.name).put("about", "${Address.shown(feed.address)} · $about"))
+        }
+        return JSONObject().put("feeds", all)
+    }
 
     private fun names(groups: List<Group>, kind: Kind) = JSONArray(groups.filter { it.kind == kind }.map { it.name })
 
@@ -307,6 +328,11 @@ class WebApi(private val context: Context) {
             "finished" -> book(data.getString("id")).let { onMain { store.setFinished(it, data.getBoolean("on")) } }
             "note" -> book(data.getString("id")).let { onMain { store.setNote(it, data.getString("note").trim()) } }
             "group" -> group(data)
+            "feed" -> return try {
+                json(feed(data))
+            } catch (e: IOException) {
+                HttpServer.error(400, Net.describe(e))
+            }
             "zip" -> {
                 if (zips.size > 20) zips.clear()
                 val token = UUID.randomUUID().toString()
@@ -325,6 +351,38 @@ class WebApi(private val context: Context) {
             else -> return HttpServer.error(404, "Not found")
         }
         return json(library())
+    }
+
+    /** "find" an address, "add" one of those it found, "list" from another program, and "remove". */
+    private fun feed(data: JSONObject): JSONObject {
+        when (val action = data.getString("do")) {
+            "find" -> {
+                val address = Catalogs.address(data.getString("address"))
+                if (HttpUrl.parse(address) == null) throw BadRequest(400, "This address isn’t complete.")
+                val found = Web.find(context, address)
+                if (found.isEmpty()) throw BadRequest(400, "No feed found there. If the website shows an address for its feed, type that one.")
+                if (found.size > 1) {
+                    val now = System.currentTimeMillis()
+                    return JSONObject().put("found", JSONArray(found.map { JSONObject().put("address", it.address).put("name", it.name).put("about", Lines.about(it, now)) }))
+                }
+                return added(found[0])
+            }
+            "add" -> return added(Web.one(context, data.getString("address")))
+            "list" -> {
+                val all = FeedReader.opml(data.getString("text"))
+                if (all.isEmpty()) throw BadRequest(400, "No feeds found in this file.")
+                val new = Feeds.followAll(all)
+                return feeds().put("words", if (new == 0) "You follow all of them already" else "${if (new == 1) "1 feed" else "$new feeds"} added")
+            }
+            "remove" -> Feeds.shelf.feed(data.getString("address"))?.let { onMain { Feeds.remove(it) } }
+            else -> throw BadRequest(400, "Can’t $action")
+        }
+        return feeds()
+    }
+
+    private fun added(found: FoundFeed): JSONObject {
+        val isNew = Feeds.follow(found)
+        return feeds().put("words", if (isNew) "You follow ${found.name} now" else "You follow ${found.name} already")
     }
 
     private fun ids(data: JSONObject) = data.getJSONArray("ids").let { all -> (0 until all.length()).map { all.getString(it) } }

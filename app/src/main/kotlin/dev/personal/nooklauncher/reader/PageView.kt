@@ -2,6 +2,7 @@ package dev.personal.nooklauncher.reader
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -102,6 +103,15 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         return s.page.images.firstOrNull { px >= it.x && px < it.x + it.width && py >= it.y && py < it.y + it.height }?.file
     }
 
+    /** Pictures from the web can have another shape than their place, which was a guess until they came. A book says itself how they look. */
+    var keepsShapes = false
+
+    /** Where the last line or picture of the page ends. */
+    fun textEnd(): Float {
+        val page = sheet?.page ?: return 0f
+        return top() + maxOf(page.lines.maxOfOrNull { it.bottom } ?: 0f, page.images.maxOfOrNull { it.y + it.height } ?: 0f)
+    }
+
     /** The parts of lines between two places, on this view. */
     fun areas(from: Int, to: Int): List<RectF> {
         val s = sheet ?: return emptyList()
@@ -136,7 +146,10 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         for (image in s.page.images) {
             room.set(dx + image.x, dy + image.y, dx + image.x + image.width, dy + image.y + image.height)
             val picture = s.pictures[image.file]
-            if (picture != null) canvas.drawBitmap(picture, null, room, paint) else frame(canvas, unit)
+            if (picture == null) frame(canvas, unit) else {
+                if (keepsShapes) fit(picture)
+                canvas.drawBitmap(picture, null, room, paint)
+            }
         }
         for (stroke in s.page.strokes) canvas.drawRect(dx + stroke.x, dy + stroke.y, dx + stroke.x + stroke.width, dy + stroke.y + unit, paint)
         for (line in s.page.lines) for (piece in line.pieces) draw(canvas, s, piece, dx + piece.x, dy + piece.y, piece.from in selected)
@@ -144,6 +157,15 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         if (bookmarked) ribbon(canvas, unit)
         for (passage in passages) underline(canvas, passage, unit)
         footer(canvas, s, dx)
+    }
+
+    /** Makes the room as wide or as high as the picture needs. */
+    private fun fit(picture: Bitmap) {
+        val scale = minOf(room.width() / picture.width, room.height() / picture.height)
+        val aside = room.width() - picture.width * scale
+        val above = room.height() - picture.height * scale
+        // Less than this is only rounding.
+        if (aside > room.width() * SAME || above > room.height() * SAME) room.inset(aside / 2, above / 2)
     }
 
     /** The place of a picture that isn't here yet. */
@@ -318,5 +340,6 @@ class PageView(context: Context, private val onTap: (Float, Float) -> Unit, priv
         private const val HOLD_MS = 450L
         /** Where a line under words is, in the height of the line. */
         private const val UNDER = 0.88f
+        private const val SAME = 0.03f
     }
 }

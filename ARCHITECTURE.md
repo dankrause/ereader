@@ -20,16 +20,16 @@ Not a store, not a general Android launcher for other devices, and no DRM.
 
 | Part | Does |
 | --- | --- |
-| Launcher (`app/`) | Home, Library, reader, catalogs, Wikipedia, Book club, Settings. Keeps notes, marks, shelves, tags and places in books, serves the web page and writes a backup of what exists nowhere else |
+| Launcher (`app/`) | Home, Library, reader, catalogs, Wikipedia, feeds, Book club, Settings. Keeps notes, marks, shelves, tags and places in books, serves the web page and writes a backup of what exists nowhere else |
 | Status bar app (`bar/`) | The bar over every app, quick settings, the light button, lock screen pictures |
 | `common/` | Code that both apps share |
 | Online service (`service/`) | A Firebase function: accounts, clubs, books and the mailbox |
 | Storage on the Nook | EPUB files, never changed; backup, fonts and lock screen pictures |
-| Others | A phone or computer on the same Wi-Fi (web page), OPDS catalogs, Wikipedia, friends' Nooks (directly or through the mailbox) |
+| Others | A phone or computer on the same Wi-Fi (web page), OPDS catalogs, Wikipedia, the websites of your feeds, friends' Nooks (directly or through the mailbox) |
 
 ## The screens
 
-The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current book, feeds, Book club and Settings. Feeds (RSS and Atom) are only a gray icon so far, which does nothing. The Nook button always returns to Home, and holding it switches the light.
+The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current book, Feeds, Book club and Settings. The Nook button always returns to Home, and holding it switches the light.
 
 | Screen | What it does |
 | --- | --- |
@@ -39,7 +39,8 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 | Reader | A page of the book. A tap in the middle shows contents, annotations, find, font and size, jumps and the light |
 | Catalogs | Free books from OPDS catalogs, with search, “Get”, and “Get all” for a page |
 | Wikipedia | A search, and the articles you read or saved. An article also opens from the panel in a book |
-| Article | A page of an article, with the same controls as a book, and Contents, Facts and Pictures |
+| Article | A page of a Wikipedia article, with the same controls as a book, and Contents, Facts and Pictures |
+| Feeds | New articles of all the websites you follow (RSS and Atom), the feeds one by one, and what you saved. A dot on its button means new articles, if you want it to look by itself |
 | Book club | Members, clubs, books read together, and connecting a Nook. A dot on its button means somebody is there |
 | Settings | Device, Reading and General. Web access, lock screen and status bar are under General |
 | Quick settings | Light, Wi-Fi and web access, by a tap on the status bar in any app |
@@ -100,6 +101,20 @@ English articles are read like a book, in the reader’s own pages, fonts and co
 - **Kept:** what you saved, with its pictures, until you take it off. Of the others the last 50 are listed and the last 10 open without Wi-Fi. One of those is fetched again when it is older than 7 days; a saved one is not.
 - The articles and the places in them are in the launcher’s private files, apart from books and notes, and not in the backup.
 - Wikipedia sees which articles and pictures are fetched, the Nook’s internet address and the launcher’s version. It never hears of the book.
+
+## Feeds
+
+Articles of websites you choose, read like a book. No service in between: the Nook asks each website itself.
+
+- **Adding:** the address of a website is enough; the launcher finds its feeds. For one that sends only summaries it tries an article first, and says whether full articles work. The web page takes addresses too, and lists of other feed readers (OPML), and gives you yours.
+- **Looking:** when you open Feeds and the last look is over an hour old. Or on every page of the launcher, at most every 3 hours and with a dot on the icon, or only when you ask. Never in the middle of a book, and never while the launcher is off the screen. Feeds that haven’t changed answer with one line.
+- **New** are the articles you haven’t opened. A feed you just added begins with at most 10 of the last 7 days. The newest 50 of a feed are kept, for 30 days after it stopped sending them; saved ones stay until you take them off.
+- **Summaries** offer the full article. The launcher then fetches its web page and takes the text out of it, without menus and advertising. It can do that always for a feed. When the website refuses, or the page has hardly any text, the summary stays, with a code to open the page on a phone. On 2026-12-28 most of 57 real pages and feeds gave their text; the New York Times, Wall Street Journal, Economist, Phys.org and Atlantic refused.
+- **Links** show where they lead. The page behind one can be opened as an article too, or saved for later. English Wikipedia shows its summary first.
+- **Pictures** come when you open an article, and those of saved ones by themselves. Pictures and full articles of new ones can come ahead of time, for reading without Wi-Fi.
+- An article read to its end begins again; otherwise it opens where you stopped. A page turn after the end opens the next one.
+- Feeds, articles and places in them are in the launcher’s private files, apart from books and notes, and not in the backup.
+- A website sees which articles and pictures are fetched, the Nook’s internet address and the launcher’s version.
 
 ## Book club
 
@@ -194,7 +209,7 @@ The mailbox is part of the function in `service/`, at the same address as the cl
 
 ## Backup
 
-`Nook Launcher/Notes and marks.json` on the storage is written after each change. It holds what can’t be rebuilt: notes, marks, shelves, tags and what the reader keeps. A launcher that starts without data reads it back once. Settings, catalogs and saved Wikipedia articles are not in it.
+`Nook Launcher/Notes and marks.json` on the storage is written after each change. It holds what can’t be rebuilt: notes, marks, shelves, tags and what the reader keeps. A launcher that starts without data reads it back once. Settings, catalogs, feeds and saved articles are not in it.
 
 ## Updates
 
@@ -253,6 +268,7 @@ Ideas with no code, and what still has to be tried. What gets built moves up int
 - [ ] A catalog with a login, and a real Calibre server.
 - [ ] `tools/remove-bar.sh`, the way back to the stock status bar.
 - [ ] The web page in browsers other than Chrome.
+- [ ] Feeds on a real Nook: speed, memory with long pages, ghosting. So far an emulator with real websites.
 
 ### Questions
 

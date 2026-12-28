@@ -28,6 +28,8 @@ import dev.personal.nooklauncher.club.ClubScreen
 import dev.personal.nooklauncher.device.EInk
 import dev.personal.nooklauncher.device.LauncherPages
 import dev.personal.nooklauncher.device.WebControl
+import dev.personal.nooklauncher.feeds.Feeds
+import dev.personal.nooklauncher.feeds.FeedsScreen
 import dev.personal.nooklauncher.pages.Screen
 import dev.personal.nooklauncher.pages.Tool
 import dev.personal.nooklauncher.pages.Toolbar
@@ -75,6 +77,7 @@ class MainActivity : Activity() {
         prefs = Prefs(this)
         Club.prepare(this)
         Updates.prepare(this)
+        Feeds.prepare(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.setWindowAnimations(0)
         window.setBackgroundDrawable(ColorDrawable(WHITE))
@@ -88,6 +91,7 @@ class MainActivity : Activity() {
         status.onMinute = {
             Club.minute()
             Updates.minute()
+            Feeds.minute()
         }
         body = FrameLayout(this)
         root.addView(body, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -143,7 +147,9 @@ class MainActivity : Activity() {
         }
         Club.listener = { onClub() }
         Updates.listener = { onUpdates() }
+        Feeds.listener = { onFeeds() }
         Club.pageOpen = stack.last().tool == Tool.CLUB
+        Feeds.isPageOpen = stack.last().tool == Tool.FEEDS
         // Catches up on what changed while the launcher was in the background or the Nook asleep.
         updatePage()
         if (pageIsUp()) {
@@ -153,6 +159,7 @@ class MainActivity : Activity() {
         }
         onClub()
         onUpdates()
+        onFeeds()
         showQuickWeb()
         // Holding the Nook button for the light covers the launcher for a moment, without drawing anything.
         val brief = !wasAway && pausedAt > 0 && SystemClock.uptimeMillis() - pausedAt < BRIEF_MS
@@ -167,7 +174,9 @@ class MainActivity : Activity() {
         WebAccess.listener = null
         Club.listener = null
         Updates.listener = null
+        Feeds.listener = null
         Club.pageOpen = false
+        Feeds.isPageOpen = false
         pausedAt = SystemClock.uptimeMillis()
         super.onPause()
     }
@@ -190,7 +199,10 @@ class MainActivity : Activity() {
         val on = started && status.visibility == View.VISIBLE
         status.listen(on)
         Club.inFront = started
-        if (on) Updates.minute()
+        if (on) {
+            Updates.minute()
+            Feeds.minute()
+        }
     }
 
     /** For a page that uses the whole screen: puts the status bar and the toolbar over it, or takes them away. */
@@ -247,8 +259,13 @@ class MainActivity : Activity() {
         if (pageIsUp()) stack.last().onUpdates()
     }
 
+    private fun onFeeds() {
+        showBadges()
+        if (pageIsUp()) stack.last().onFeeds()
+    }
+
     private fun showBadges() {
-        toolbar.badges = setOfNotNull(Tool.CLUB.takeIf { Club.badge }, Tool.SETTINGS.takeIf { Updates.found != null })
+        toolbar.badges = setOfNotNull(Tool.CLUB.takeIf { Club.badge }, Tool.FEEDS.takeIf { Feeds.badge }, Tool.SETTINGS.takeIf { Updates.found != null })
     }
 
     // ---------- navigation ----------
@@ -260,7 +277,7 @@ class MainActivity : Activity() {
             Tool.CATALOGS -> if (stack.last() !is CatalogsScreen) goTo(CatalogsScreen(this))
             Tool.SETTINGS -> if (stack.last() !is SettingsScreen) goTo(SettingsScreen(this))
             Tool.OPEN_BOOK -> BookStore.get(this).current()?.let { read(it) }
-            Tool.FEEDS -> Unit
+            Tool.FEEDS -> if (stack.last() !is FeedsScreen) goTo(FeedsScreen(this))
             Tool.CLUB -> if (stack.last() !is ClubScreen) goTo(ClubScreen(this))
         }
     }
@@ -317,6 +334,7 @@ class MainActivity : Activity() {
     private fun show(screen: Screen) {
         toolbar.open = screen.tool
         Club.pageOpen = screen.tool == Tool.CLUB
+        Feeds.isPageOpen = screen.tool == Tool.FEEDS
         change(body, { screen.covers() }) { draw(screen) }
     }
 

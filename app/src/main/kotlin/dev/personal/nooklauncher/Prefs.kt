@@ -135,6 +135,26 @@ class Prefs(context: Context) {
     /** Another place for new versions than the one built in, for tests. */
     val updateHome: String? get() = store.getString("updateHome", null)
 
+    /** When to look for new articles: 0 when Feeds is opened, 1 on every page, 2 only by hand. [dev.personal.nooklauncher.feeds.Feeds] owns this and the next ones. */
+    var feedsWhen: Int
+        get() = store.getInt("feedsWhen", 0)
+        set(v) = store.edit().putInt("feedsWhen", v).apply()
+
+    /** Get the pictures of new articles before you open them. */
+    var feedsPictures: Boolean
+        get() = store.getBoolean("feedsPictures", false)
+        set(v) = store.edit().putBoolean("feedsPictures", v).apply()
+
+    /** The same for full articles, of feeds where you always want them. */
+    var feedsFull: Boolean
+        get() = store.getBoolean("feedsFull", false)
+        set(v) = store.edit().putBoolean("feedsFull", v).apply()
+
+    /** New articles came while you were on another page. */
+    var feedsDot: Boolean
+        get() = store.getBoolean("feedsDot", false)
+        set(v) = store.edit().putBoolean("feedsDot", v).apply()
+
     /** Other Nooks you have seen on the Book club page, by number. */
     var clubSeen: Set<String>
         get() = store.getStringSet("clubSeen", null).orEmpty().toSet()

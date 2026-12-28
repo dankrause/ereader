@@ -472,9 +472,74 @@ function nookPage() {
     h('section.group', null,
       line('clock', 'Web access turns off by itself', `After ${lib.idle} minutes without use`),
       line('down', 'Notes and marks', 'Your notes, finished marks, shelves and tags in one file', h('a.icon.tonal', { href: '/api/backup', download: '', 'aria-label': 'Download notes and marks' }, icon('down')))),
+    feedSection(),
     clubSection(),
     button('Turn off web access', () => attempt(async () => { await ask('off', {}); setMode('off'); }), '.big', 'power'),
     h('p.dim', null, 'Web access keeps the Nook awake and uses its battery. To turn it on again, use Settings on the Nook.'))];
+}
+
+/** The feeds of the Nook: added by address or from the list of another program. */
+let feeds = null;
+function feedSection() {
+  const box = h('section.friends');
+  const failed = (e) => { if (e instanceof Gone) setMode('lost'); else toast(e.message); };
+  let found = [];
+  let isBusy = false;
+  const send = async (data) => {
+    if (isBusy) return false;
+    isBusy = true;
+    try {
+      const answer = await ask('feed', data);
+      found = answer.found || [];
+      if (answer.feeds) feeds = answer.feeds;
+      if (answer.words) toast(answer.words);
+      fill();
+      return true;
+    } catch (e) {
+      failed(e);
+      return false;
+    } finally {
+      isBusy = false;
+    }
+  };
+  const input = h('input', { type: 'text', inputMode: 'url', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, 'aria-label': 'Address of a website or feed', placeholder: 'Address of a website or feed' });
+  const add = h('button.btn.tonal', null, 'Find feeds');
+  const form = h('form', { async onsubmit(e) {
+    e.preventDefault();
+    const address = input.value.trim();
+    if (!address) return;
+    // Looking at a website can take a while.
+    add.textContent = 'Looking…';
+    if (await send({ do: 'find', address })) input.value = '';
+    add.textContent = 'Find feeds';
+  } }, h('div.field', null, input), add);
+  const list = h('input', { type: 'file', accept: '.opml,.xml,text/xml,text/x-opml', hidden: true, async onchange() {
+    const file = this.files[0];
+    if (!file) return;
+    const text = await file.text();
+    this.value = '';
+    send({ do: 'list', text });
+  } });
+  const remove = (feed) => dialog(`Remove “${feed.name}”?`, h('p', null, 'Its articles go too. The ones you saved stay.'), 'Remove', async () => {
+    feeds = (await ask('feed', { do: 'remove', address: feed.address })).feeds;
+    fill();
+  });
+  const row = (feed, end) => h('li', null, h('div.grow', null, h('b', null, feed.name), h('small', null, feed.about)), end);
+  const fill = () => box.replaceChildren(h('b', null, 'Feeds'), h('p.dim', null, 'New articles from websites, to read on the Nook.'),
+    ...(!feeds ? [h('p.dim', null, 'Looking…')] : [
+      form,
+      found.length > 0 && h('p.dim', null, 'This website has several. Choose the ones you want.'),
+      found.length > 0 && h('ul.feeds', null, found.map((feed) => row(feed, button('Follow', async () => {
+        const rest = found.filter((one) => one !== feed);
+        if (await send({ do: 'add', address: feed.address })) { found = rest; fill(); }
+      }, '.tonal')))),
+      feeds.length > 0 && h('ul.feeds', null, feeds.map((feed) => row(feed, iconButton('trash', `Remove ${feed.name}`, () => remove(feed))))),
+      h('div.wrap', null, button('Add a list (OPML)', () => list.click(), '.tonal'), feeds.length > 0 && h('a.btn.tonal', { href: '/api/feedlist', download: '' }, 'Download the list'), list),
+    ].filter(Boolean)));
+  fill();
+  // Asked each time, as feeds are added and removed on the Nook too.
+  ask('feeds').then((answer) => { feeds = answer.feeds; fill(); }, failed);
+  return box;
 }
 
 /** Friends far away: invitations written and taken. */

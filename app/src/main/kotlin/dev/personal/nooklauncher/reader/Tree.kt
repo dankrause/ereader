@@ -42,7 +42,7 @@ class Node(val tag: String, private val inside: String) {
 }
 
 /** A web page as a tree of [Node]s, without those that are [isLeftOut] and what is in them. No Android here. */
-class Tree(source: String, private val isLeftOut: (Node) -> Boolean) : Markup(source) {
+class Tree(source: String, private val isLeftOut: (Node) -> Boolean) : Markup(source, isWeb = true) {
     val root = Node("", "")
     private val stack = arrayListOf(root)
     /** How deep in the stack something begins that is left out, or -1. */
@@ -54,6 +54,7 @@ class Tree(source: String, private val isLeftOut: (Node) -> Boolean) : Markup(so
     }
 
     override fun open(name: String, inside: String, empty: Boolean) {
+        endBefore(name)
         val node = Node(name, inside)
         if (out < 0 && isLeftOut(node)) {
             if (!empty && name !in ALONE) {
@@ -63,7 +64,18 @@ class Tree(source: String, private val isLeftOut: (Node) -> Boolean) : Markup(so
             return
         }
         if (out < 0) stack.last().children.add(node)
-        if (!empty && name !in ALONE) stack.add(node)
+        // Some pages are so deep that going through them would take too much memory. From there on it's all one level.
+        if (!empty && name !in ALONE && stack.size < DEEPEST) stack.add(node)
+    }
+
+    /** HTML lets a paragraph and a point of a list end where the next one begins. */
+    private fun endBefore(name: String) {
+        if (out >= 0) return
+        if (name in ENDS_PARAGRAPH && stack.last().tag == "p") stack.removeAt(stack.size - 1)
+        if (name == "li") {
+            val at = stack.indexOfLast { it.tag == "li" || it.tag == "ul" || it.tag == "ol" }
+            if (at > 0 && stack[at].tag == "li") while (stack.size > at) stack.removeAt(stack.size - 1)
+        }
     }
 
     override fun close(name: String) {
@@ -94,5 +106,7 @@ class Tree(source: String, private val isLeftOut: (Node) -> Boolean) : Markup(so
 
     private companion object {
         val ALONE = setOf("br", "img", "wbr", "hr", "link", "meta", "input", "col", "source", "track")
+        val ENDS_PARAGRAPH = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "table", "article", "section", "footer")
+        const val DEEPEST = 200
     }
 }

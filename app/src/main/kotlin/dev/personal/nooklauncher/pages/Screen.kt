@@ -39,6 +39,9 @@ abstract class Screen(protected val host: MainActivity) {
     /** A new version was found or is on its way, or the launcher came back to the front. */
     open fun onUpdates() = Unit
 
+    /** Something changed in the lists of feeds and articles. */
+    open fun onFeeds() = Unit
+
     /** The launcher came back to the front, or the Nook woke up. The view is still the one from before. */
     open fun onReturn() = Unit
 
