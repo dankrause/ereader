@@ -9,6 +9,7 @@ import android.os.Looper
 import android.util.Log
 import dev.personal.nooklauncher.catalogs.Net
 import dev.personal.nooklauncher.catalogs.Problem
+import dev.personal.nooklauncher.reader.ArticleFile
 import dev.personal.nooklauncher.system.md5
 import dev.personal.nooklauncher.system.online
 import java.io.File
@@ -172,7 +173,7 @@ object Articles {
         try {
             if (!fresh.mkdirs()) throw IOException("no room for the article")
             val day = SimpleDateFormat("MMMM d, yyyy", Locale.US).format(Date(now))
-            ArticleFile.write(File(fresh, TEXT), article, "From Wikipedia, the free encyclopedia, as it was on $day. The text is under the license CC BY-SA 4.0.")
+            ArticleFile.write(File(fresh, TEXT), article.parts, article.contents, "From Wikipedia, the free encyclopedia, as it was on $day. The text is under the license CC BY-SA 4.0.")
             File(fresh, EXTRAS).writeText(extras.toJson())
             // The one on the first page comes along, or that page would be drawn twice.
             extras.pictures.firstOrNull()?.takeIf { it.address.isNotEmpty() && "\"${it.name}\"" in article.parts[0].take(FIRST_PAGE) }?.let { download(context, it, fresh) }

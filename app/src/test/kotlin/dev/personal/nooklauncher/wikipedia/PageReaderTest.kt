@@ -1,5 +1,6 @@
 package dev.personal.nooklauncher.wikipedia
 
+import dev.personal.nooklauncher.reader.ArticleFile
 import dev.personal.nooklauncher.reader.EpubFile
 import dev.personal.nooklauncher.reader.Kind
 import org.junit.Assert.assertEquals
@@ -95,7 +96,7 @@ class PageReaderTest {
             "<figure>${img("N.jpg")}<figcaption>Whale</figcaption></figure><p>Text</p><h2>Votes</h2><p>So:</p>" + table(cells("th", "Name", "Votes"), cells("td", "Qatar", "11")) + "<h3>Later</h3><p>End &amp; more</p>"
         )
         val file = temp.newFile("article.epub")
-        ArticleFile.write(file, article, "From Wikipedia")
+        ArticleFile.write(file, article.parts, article.contents, "From Wikipedia")
         EpubFile(file, temp.root).use { book ->
             assertEquals(listOf("Introduction 0", "Votes 0", "Later 1"), book.contents.map { "${it.title} ${it.depth}" })
             val ch = book.chapter(0, false)

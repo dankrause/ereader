@@ -1,6 +1,9 @@
 package dev.personal.nooklauncher.wikipedia
 
-import dev.personal.nooklauncher.reader.Markup
+import dev.personal.nooklauncher.reader.ArticleHeading
+import dev.personal.nooklauncher.reader.Node
+import dev.personal.nooklauncher.reader.Tree
+import dev.personal.nooklauncher.reader.escape
 import java.net.URLDecoder
 
 /** A picture of an article: what it is called here, on Wikipedia, and what stands below it. */
@@ -8,9 +11,6 @@ class ArticlePicture(val name: String, val file: String, val caption: String)
 
 /** A line of the box at the side of a page. Without a [value] it is a heading, without a [name] a text on its own. */
 class Fact(val name: String, val value: String, val picture: String? = null)
-
-/** A heading, and the part of the article it is in. */
-class ArticleHeading(val title: String, val depth: Int, val part: Int, val anchor: String)
 
 /** What is left of a page of Wikipedia: simple HTML that our reader understands, in parts of a moderate size. */
 class ArticleText(val parts: List<String>, val contents: List<ArticleHeading>, val facts: List<Fact>, val pictures: List<ArticlePicture>)
@@ -21,91 +21,6 @@ class ArticleText(val parts: List<String>, val contents: List<ArticleHeading>, v
  * by [Formula]. No Android here.
  */
 class PageReader(private val html: String, private val title: String, private val about: String) {
-    /** An element, with what is in it: other ones, and text. */
-    class Node(val tag: String, private val inside: String) {
-        val children = ArrayList<Any>()
-        val classes: List<String> = if ("class" in inside) attribute("class")?.split(' ').orEmpty() else emptyList()
-
-        fun attribute(name: String) = Markup.attribute(inside, name)
-
-        fun find(wanted: (Node) -> Boolean): Node? {
-            for (child in children) if (child is Node) (if (wanted(child)) child else child.find(wanted))?.let { return it }
-            return null
-        }
-
-        /** Its text on one line. Lines and points of a list are [apart]. */
-        fun text(apart: String = " "): String {
-            val out = StringBuilder()
-            collect(out, apart)
-            return tidy(out.toString(), apart)
-        }
-
-        private fun collect(out: StringBuilder, apart: String) {
-            for (child in children) {
-                if (child is String) out.append(child) else if (child is Node) {
-                    val breaks = child.tag in APART
-                    if (breaks) out.append(BREAK)
-                    child.collect(out, apart)
-                    if (breaks) out.append(BREAK)
-                }
-            }
-        }
-    }
-
-    private class Tree(source: String) : Markup(source) {
-        val root = Node("", "")
-        private val stack = arrayListOf(root)
-        /** How deep in the stack something begins that is left out, or -1. */
-        private var out = -1
-
-        init {
-            run()
-        }
-
-        override fun open(name: String, inside: String, empty: Boolean) {
-            val node = Node(name, inside)
-            if (out < 0 && isLeftOut(node)) {
-                if (!empty && name !in ALONE) {
-                    out = stack.size
-                    stack.add(node)
-                }
-                return
-            }
-            if (out < 0) stack.last().children.add(node)
-            if (!empty && name !in ALONE) stack.add(node)
-        }
-
-        override fun close(name: String) {
-            val at = stack.indexOfLast { it.tag == name }
-            if (at < 1) return
-            while (stack.size > at) stack.removeAt(stack.size - 1)
-            if (stack.size <= out) out = -1
-        }
-
-        override fun put(c: Char) {
-            if (out >= 0) return
-            val children = stack.last().children
-            val last = children.lastOrNull()
-            if (last is Letters) last.text.append(c) else children.add(Letters().also { it.text.append(c) })
-        }
-
-        /** Letter by letter only while reading; [settle] makes texts of them. */
-        private class Letters {
-            val text = StringBuilder()
-        }
-
-        fun settle(node: Node = root): Node {
-            for (i in node.children.indices) {
-                val child = node.children[i]
-                if (child is Letters) node.children[i] = child.text.toString() else if (child is Node) settle(child)
-            }
-            return node
-        }
-
-        private fun isLeftOut(node: Node) = node.tag in OUT_TAGS || node.classes.any { it in OUT } ||
-            node.attribute("style")?.replace(" ", "")?.contains("display:none") == true
-    }
-
     private class Section(val title: String, val depth: Int) {
         val html = StringBuilder()
     }
@@ -119,7 +34,7 @@ class PageReader(private val html: String, private val title: String, private va
     private var first = true
 
     fun read(): ArticleText {
-        blocks(Tree(html).settle())
+        blocks(Tree(html, ::isLeftOut).root)
         val left = ArrayList<Section>()
         var skipped = -1
         for ((i, section) in sections.withIndex()) {
@@ -346,7 +261,7 @@ class PageReader(private val html: String, private val title: String, private va
             to.append("<br/>")
             return
         }
-        if (node.tag in APART) {
+        if (node.tag in Node.APART) {
             // Several lines in a cell of a table or a point of a list.
             val inside = StringBuilder().also { inside -> node.children.forEach { inline(it, inside, inCell) } }.toString()
             val text = to.trimEnd()
@@ -391,10 +306,8 @@ class PageReader(private val html: String, private val title: String, private va
         private const val WIDE = 488
         private const val HIGH = 380
         private const val SMALLEST = 80
-        private const val BREAK = '\u0001'
         private val SPACES = Regex("[ \\t\\r\\n]+")
 
-        private val ALONE = setOf("br", "img", "wbr", "hr", "link", "meta", "input", "col", "source", "track")
         private val OUT_TAGS = setOf("style", "script", "link", "meta", "video", "audio", "annotation", "annotation-xml", "input", "noscript")
         private val OUT = setOf(
             "navbox", "navbox-styles", "vertical-navbox", "sidebar", "reflist", "references", "mw-references-wrap", "reference", "mw-editsection", "noprint", "metadata", "ambox",
@@ -409,24 +322,21 @@ class PageReader(private val html: String, private val title: String, private va
         private val BLOCKS = setOf(
             "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "dl", "blockquote", "table", "figure", "pre", "hr", "section", "caption", "center", "aside", "tr", "tbody", "thead"
         )
-        /** What stands on a line of its own, also inside a cell. */
-        private val APART = setOf("br", "li", "div", "p", "tr", "dd", "dt")
         private val KEPT = setOf("i", "b", "em", "strong", "sup", "sub", "code", "cite", "small")
         private val SPACES_OF_ITS_OWN = setOf(
             "file", "image", "help", "category", "special", "wikipedia", "portal", "template", "talk", "user", "module", "draft", "mediawiki", "wp", "timedtext"
         )
 
-        fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-
         /** The words of a piece of HTML, on one line. */
-        fun plain(html: String) = Tree(html).settle().text()
+        fun plain(html: String) = Tree(html, ::isLeftOut).root.text()
+
+        private fun isLeftOut(node: Node) = node.tag in OUT_TAGS || node.classes.any { it in OUT } ||
+            node.attribute("style")?.replace(" ", "")?.contains("display:none") == true
 
         private fun decode(name: String) = try {
             URLDecoder.decode(name.replace("+", "%2B"), "UTF-8")
         } catch (e: IllegalArgumentException) {
             name
         }
-
-        private fun tidy(text: String, apart: String) = text.replace("\u2060", "").split(BREAK).map { it.replace(Regex("[\\s\\u00a0]+"), " ").trim() }.filter { it.isNotEmpty() }.joinToString(apart)
     }
 }

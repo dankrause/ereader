@@ -1,12 +1,15 @@
 package dev.personal.nooklauncher.wikipedia
 
+import dev.personal.nooklauncher.reader.Node
+import dev.personal.nooklauncher.reader.escape
+
 /** Writes a formula in one line of text, with raised and lowered letters: "x = (−b ± √(b² − 4ac)) / 2a". No Android here. */
 object Formula {
-    fun write(math: PageReader.Node): String = Regex(" {2,}").replace(row(math), " ").trim()
+    fun write(math: Node): String = Regex(" {2,}").replace(row(math), " ").trim()
 
-    private fun parts(node: PageReader.Node) = node.children.filterIsInstance<PageReader.Node>()
+    private fun parts(node: Node) = node.children.filterIsInstance<Node>()
 
-    private fun row(node: PageReader.Node): String {
+    private fun row(node: Node): String {
         val out = StringBuilder()
         for (child in parts(node)) {
             // A sign at the beginning or after another one belongs to what follows it.
@@ -18,13 +21,13 @@ object Formula {
         return out.toString()
     }
 
-    private fun one(node: PageReader.Node): String {
+    private fun one(node: Node): String {
         val inside = parts(node)
         fun part(i: Int) = inside.getOrNull(i)?.let { one(it) }.orEmpty().trim()
         return when (node.tag) {
-            "mi" -> PageReader.escape(node.text()).let { if (it.length == 1 && it[0].isLetter()) "<i>$it</i>" else it }
-            "mn", "mo" -> PageReader.escape(node.text())
-            "mtext" -> " " + PageReader.escape(node.text()) + " "
+            "mi" -> escape(node.text()).let { if (it.length == 1 && it[0].isLetter()) "<i>$it</i>" else it }
+            "mn", "mo" -> escape(node.text())
+            "mtext" -> " " + escape(node.text()) + " "
             "mspace" -> " "
             "msup" -> part(0) + "<sup>${part(1)}</sup>"
             "msub" -> part(0) + "<sub>${part(1)}</sub>"

@@ -1,17 +1,20 @@
 package dev.personal.nooklauncher.wikipedia
 
+import dev.personal.nooklauncher.reader.Node
+import dev.personal.nooklauncher.reader.escape
+
 /**
  * Writes a table for a narrow page. One whose columns are short stays a table, with a place where each column begins;
  * in others each row becomes a block, with the names of the columns in front of what is in them. No Android here.
  */
-class TableWriter(private val table: PageReader.Node, private val inline: (PageReader.Node) -> String) {
+class TableWriter(private val table: Node, private val inline: (Node) -> String) {
     private class Cell(val html: String, val text: String, val isHead: Boolean, val across: Int)
 
     private val rows = ArrayList<List<Cell?>>()
     private val out = StringBuilder()
 
     fun write(): String {
-        table.children.filterIsInstance<PageReader.Node>().firstOrNull { it.tag == "caption" }?.let { caption ->
+        table.children.filterIsInstance<Node>().firstOrNull { it.tag == "caption" }?.let { caption ->
             inline(caption).let { if (it.isNotEmpty()) out.append("<p class=\"h\">$it</p>\n") }
         }
         read()
@@ -26,9 +29,9 @@ class TableWriter(private val table: PageReader.Node, private val inline: (PageR
 
     /** Cells that reach over several rows or columns are repeated in each row, and once in the row for its columns. */
     private fun read() {
-        val lines = ArrayList<PageReader.Node>()
-        fun look(node: PageReader.Node) {
-            for (child in node.children) if (child is PageReader.Node) if (child.tag == "tr") lines.add(child) else if (child.tag in listOf("tbody", "thead", "tfoot")) look(child)
+        val lines = ArrayList<Node>()
+        fun look(node: Node) {
+            for (child in node.children) if (child is Node) if (child.tag == "tr") lines.add(child) else if (child.tag in listOf("tbody", "thead", "tfoot")) look(child)
         }
         look(table)
         /** For each column, a cell from above and for how many more rows it goes on. */
@@ -43,7 +46,7 @@ class TableWriter(private val table: PageReader.Node, private val inline: (PageR
                 }
             }
             for (node in line.children) {
-                if (node !is PageReader.Node || node.tag != "td" && node.tag != "th") continue
+                if (node !is Node || node.tag != "td" && node.tag != "th") continue
                 above()
                 val across = (node.attribute("colspan")?.toIntOrNull() ?: 1).coerceIn(1, MOST_SPAN)
                 val down = (node.attribute("rowspan")?.toIntOrNull() ?: 1).coerceIn(1, MOST_SPAN)
@@ -92,7 +95,7 @@ class TableWriter(private val table: PageReader.Node, private val inline: (PageR
             out.append("<p class=\"t\">").append(row[start]!!.html).append(if (second == null) "" else " · " + row[second]!!.html).append("</p>\n")
             for (c in filled) if (c != start && c != second) {
                 if (names[c].isEmpty()) out.append("<div class=\"r\">").append(row[c]!!.html).append("</div>\n")
-                else line(listOf(PageReader.escape(names[c]), row[c]!!.html), stop, "r")
+                else line(listOf(escape(names[c]), row[c]!!.html), stop, "r")
             }
         }
     }
