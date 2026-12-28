@@ -16,8 +16,8 @@ import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
- * The pages of catalogs you follow. Looks for new books when you open Catalogs, at most once a day, and hands those you
- * want to [Downloads]. Never looks while the launcher is away.
+ * The pages of catalogs you follow. Looks for new books when you open Catalogs, at most once a day, or when Wi-Fi is
+ * turned on, and hands those you want to [Downloads]. Never looks while the launcher is away.
  */
 @SuppressLint("StaticFieldLeak") // the application context
 object Follows {

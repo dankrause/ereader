@@ -166,6 +166,24 @@ class Prefs(context: Context) {
         get() = store.getString("updateFound", null)
         set(v) = store.edit().putString("updateFound", v).apply()
 
+    /** Look at once when Wi-Fi is turned on: for a new version, in the Book club, and on the pages of catalogs you follow. */
+    var wifiUpdates: Boolean
+        get() = store.getBoolean("wifiUpdates", false)
+        set(v) = store.edit().putBoolean("wifiUpdates", v).apply()
+
+    var wifiClub: Boolean
+        get() = store.getBoolean("wifiClub", false)
+        set(v) = store.edit().putBoolean("wifiClub", v).apply()
+
+    var wifiFollows: Boolean
+        get() = store.getBoolean("wifiFollows", false)
+        set(v) = store.edit().putBoolean("wifiFollows", v).apply()
+
+    /** Wi-Fi was off when last seen, and hasn't connected since. [dev.personal.nooklauncher.system.FirstConnection] owns this. */
+    var wifiWasOff: Boolean
+        get() = store.getBoolean("wifiWasOff", false)
+        set(v) = store.edit().putBoolean("wifiWasOff", v).apply()
+
     /** Another place for new versions than the one built in, for tests. */
     val updateHome: String? get() = store.getString("updateHome", null)
 

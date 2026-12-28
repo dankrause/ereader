@@ -27,6 +27,11 @@ object Words {
     fun wifi(isOn: Boolean, isConnected: Boolean, web: Boolean) =
         (if (!isOn) "Turned off" else if (isConnected) "Connected" else "Not connected yet") + ". Web access is " + if (web) "on" else "off"
 
+    /** What to look for when Wi-Fi is turned on. */
+    fun wifiStart(updates: Boolean, club: Boolean, follows: Boolean) =
+        listOfNotNull("updates".takeIf { updates }, "Book club".takeIf { club }, "followed lists".takeIf { follows })
+            .joinToString(", ").replaceFirstChar { it.uppercase() }.ifEmpty { "Looks for nothing" }
+
     fun reading(font: String, size: Int, lines: Int) = "$font $size, ${listOf("close", "normal", "wide").getOrElse(lines) { "normal" }} lines"
 
     fun library(filter: Filter, sort: Sort) = "Opens on ${filter.label}, by ${if (sort == Sort.RECENT) "last read" else sort.label.lowercase()}"

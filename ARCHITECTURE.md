@@ -62,7 +62,7 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 - Downloads run one at a time into `NOOK/My Files` and never overwrite. A broken one is tried 4 times and goes on where it stopped; without Wi-Fi it waits up to a minute.
 - Below its name, a catalog shows what it says about itself, once you have opened it. Most say nothing, and then their site shows.
 - Lines that lead to no catalog are left out before the page shows. Links to other websites are asked with `HEAD` for their MIME type, up to 6 at once; those to the catalog’s own server are believed, or every book would cost a request.
-- Any page of a catalog can be followed, also a search. `Follows` looks when you open Catalogs, at most once a day, or only when you ask; never while the launcher is away. New books are downloaded, up to the number you chose, and go on a shelf; the others wait in the list. A page without books only tells when a new page appears on it.
+- Any page of a catalog can be followed, also a search. `Follows` looks when you open Catalogs, at most once a day, or only when you ask, and if you want also when Wi-Fi is turned on; never while the launcher is away. New books are downloaded, up to the number you chose, and go on a shelf; the others wait in the list. A page without books only tells when a new page appears on it.
 - “New” means that a book wasn’t there the last time, because catalogs give no dates one could trust. What was seen is remembered, so a book you delete doesn’t come back. Where a catalog can sort by newest, that order is followed, and the look ends at the first known book. Otherwise the first 100 books are compared, or 10 pages.
 - What you follow is in `follows.json` in the launcher’s private files. The backup has what you chose, but not what was seen, so after restoring, the first look only remembers what is there.
 - Books you already have can be left out of lists and searches. Books you get stay in the list until you open it again.
@@ -202,6 +202,12 @@ The mailbox is part of the function in `service/`, at the same address as the cl
 - The four-digit code is new each time. Five wrong ones bring another code, twenty turn web access off.
 - Uploads are written beside the library first and renamed when they are whole and readable.
 
+## When Wi-Fi is turned on
+
+- The launcher can then look at once for updates, in the Book club (clubs online, mailbox and Nooks nearby) and on the pages you follow in catalogs. Each is a choice under “Wi-Fi and web access”, off at first. The usual pauses between two looks don’t count here; what is turned off in the Book club stays off.
+- Only the first connection after Wi-Fi was off counts (`FirstConnection`). When the connection drops or the Nook sleeps, Wi-Fi stays turned on, so coming back sets nothing off.
+- It listens only while the launcher is on screen, also in a book. If you turn Wi-Fi on in another app, it looks when you come back. That Wi-Fi was off is remembered when the launcher closes; Wi-Fi turned off and on again in another app goes unnoticed.
+
 ## Status bar app
 
 - A separate system app that owns the real status bar, so it also shows over other apps. The stock bar is a service of `com.nook.partner`, which is only disabled.
@@ -229,7 +235,7 @@ The mailbox is part of the function in `service/`, at the same address as the cl
 The launcher and the status bar app update themselves over Wi-Fi, from the releases of the public repository [dankrause/ereader](https://github.com/dankrause/ereader).
 
 - GitHub tests, builds and signs both apps for each tag. A release holds the two APKs and `update.json`: versions, sizes, checksums and what is new.
-- The launcher looks at most once a day while it is on screen, or when you tap “Look now”. A dot on the settings icon shows that there is something new. The daily look can be turned off.
+- The launcher looks at most once a day while it is on screen, or when you tap “Look now”. A dot on the settings icon shows that there is something new. The daily look can be turned off. It can also look when Wi-Fi is turned on.
 - Nothing is downloaded or installed before you tap Install. A broken download goes on where it stopped.
 - Before anything is installed, checksum, package, version and signature must be right. Only a file signed with our key passes.
 - A new launcher goes through Android’s own installer, without root: tap Install there, then Open. It needs “Unknown sources” in Android’s security settings; the Updates page says so when it is off. Only a new status bar app needs root, because it goes into the system folder, and the Nook restarts. When both are new, the launcher comes first and the status bar is offered after it.

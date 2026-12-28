@@ -19,6 +19,7 @@ object SettingsCopy {
     /** By their names in [Prefs]. */
     val KEYS = listOf(
         "filter", "sort", "grid", "startedOnly", "showOwned", "clubLooks", "clubsOnline", "clubsHome", "friendSees", "mailOff", "updateLooks",
+        "wifiUpdates", "wifiClub", "wifiFollows",
         "followsWhen", "feedsWhen", "feedsPictures", "feedsFull", "feedsKeep", "wikiPictures", "wikiKeep", "webIdle", "webAddsOnly", "flashEvery", "blankMode",
         "bothForward", "textFont", "textSize", "textLines", "textMargins", "textEven", "textHyphens", "textParagraphs", "ownStyle",
         "tapSides", "swipeLight", "textFoot", "textClock", "keepWords"

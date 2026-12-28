@@ -198,6 +198,13 @@ object Club {
         Mailbox.look()
     }
 
+    /** Nearby and online, each unless you turned it off. */
+    fun lookEverywhere() {
+        nearby.look(now = true, closely = pageOpen)
+        Mailbox.look()
+        Online.lookNow()
+    }
+
     fun askAddress(address: String, failed: () -> Unit) = nearby.ask(address, failed)
 
     private fun serve() {

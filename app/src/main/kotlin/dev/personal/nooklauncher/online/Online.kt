@@ -273,6 +273,11 @@ object Online {
         if (isIn && isOn && !isBusy && online(context) && SystemClock.elapsedRealtime() - last > FRESH_MS) sync()
     }
 
+    /** However long ago the last exchange was. On the main thread. */
+    fun lookNow() {
+        if (isIn && isOn && !isBusy && online(context)) sync()
+    }
+
     private val later = Runnable { if (isIn && isOn && online(context)) sync() }
 
     private fun soon() = main.post {

@@ -37,6 +37,8 @@ import dev.personal.nooklauncher.pages.Tool
 import dev.personal.nooklauncher.pages.Toolbar
 import dev.personal.nooklauncher.reader.ReaderScreen
 import dev.personal.nooklauncher.settings.SettingsScreen
+import dev.personal.nooklauncher.system.FirstConnection
+import dev.personal.nooklauncher.system.WifiStart
 import dev.personal.nooklauncher.ui.BLANK_MS
 import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.QuickSettings
@@ -57,6 +59,7 @@ class MainActivity : Activity() {
     private lateinit var status: StatusBar
     private lateinit var toolbar: Toolbar
     private lateinit var prefs: Prefs
+    private lateinit var wifiStart: WifiStart
     private val stack = ArrayList<Screen>()
     private var turns = 0
     private var pending: Change? = null
@@ -82,6 +85,7 @@ class MainActivity : Activity() {
         Updates.prepare(this)
         Feeds.prepare(this)
         Follows.prepare(this)
+        wifiStart = WifiStart(this, FirstConnection(prefs.wifiWasOff) { prefs.wifiWasOff = it }) { lookEverywhere() }
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.setWindowAnimations(0)
         window.setBackgroundDrawable(ColorDrawable(WHITE))
@@ -136,6 +140,7 @@ class MainActivity : Activity() {
         started = true
         Net.inFront = true
         listen()
+        wifiStart.listen(true)
     }
 
     override fun onResume() {
@@ -196,6 +201,7 @@ class MainActivity : Activity() {
         removeQuick()
         Net.inFront = false
         listen()
+        wifiStart.listen(false)
         super.onStop()
     }
 
@@ -211,6 +217,13 @@ class MainActivity : Activity() {
             Updates.minute()
             Feeds.minute()
         }
+    }
+
+    /** Wi-Fi was turned on. Looks for what you chose, however long ago the last look was. */
+    private fun lookEverywhere() {
+        if (prefs.wifiUpdates) Updates.look()
+        if (prefs.wifiClub) Club.lookEverywhere()
+        if (prefs.wifiFollows) Follows.look()
     }
 
     /** For a page that uses the whole screen: puts the status bar and the toolbar over it, or takes them away. */

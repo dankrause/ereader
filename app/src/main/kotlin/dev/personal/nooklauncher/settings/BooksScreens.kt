@@ -75,7 +75,7 @@ class CatalogOptionsScreen(host: MainActivity, tool: Tool? = Tool.SETTINGS) : Se
         screen.addView(host.offOn("Show books you already have", "Off leaves them out of lists and searches.", prefs.showOwned) { prefs.showOwned = it }, host.size(-1f, -2f).margins(host, top = 18f))
         screen.section("When to look for new books", 24f)
         screen.item(group(listOf("When I open Catalogs", "Only when I ask"), prefs.followsWhen, listOf(1f, 1f)) { prefs.followsWhen = it })
-        screen.note("For the lists you follow. Looks at most once a day, and only while Wi-Fi is on. Never while you read, and never while the Nook sleeps.", 8f, 2)
+        screen.note("For the lists you follow. Looks at most once a day, and never while the Nook sleeps. The Wi-Fi settings can also make it look each time Wi-Fi is turned on.", 8f, 2)
         val tabs = host.row()
         tabs.addView(Tabs(host, listOf("Lists you follow", "Your catalogs"), tab) {
             tab = it

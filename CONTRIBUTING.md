@@ -34,7 +34,7 @@ We follow Android’s separation of screens from data, one owner for each piece 
 | updates | Updates (looking, fetching, installing), Release (what update.json says), and its screen |
 | `settings` | The overview, and the pages that belong to no other package; `SettingsPage` is what all of them are built from. Without Android: `Words` (wording and steps). With it: `SettingsCopy` (settings for the backup), `Clock`, `StockBar` |
 | `pages` | What screens are built from: `Screen`, `Page`, `Lists`, `Fields`, `TextScreen`, `Toolbar`, `Spread` (its spacing) |
-| `system` | Services without a feature of their own: `Http`, `Root`, `Awake`, `WhileUsed`, `Connection`, `Hash` |
+| `system` | Services without a feature of their own: `Http`, `Root`, `Awake`, `WhileUsed`, `Connection`, `WifiStart` (the first connection after Wi-Fi was turned on), `Hash` |
 
 In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick settings) and `device` (e-ink, frontlight, lock screen, names of the stock parts).
 
@@ -84,7 +84,7 @@ In `common`: `ui` (views, sizes, grays, fast controls, status bar, quick setting
 **Nothing of ours may run while the screen is off.** With the light and Wi-Fi off, our apps use no extra power.
 
 - Listen for broadcasts and settings only while visible. No alarms, and no timers that repeat.
-- What has to happen now and then while the launcher is on screen uses the status bar’s minute (`StatusBar.onMinute`). That stands still in a book, where the turning of pages stands in for it (`Club.pageTurned`). `Nearby` sends one message every 5 minutes, `Together` asks those it knows at most every 10, and `Mailbox` looks at most every 30, or a minute after you did something others wait for. `Feeds` looks at most every 3 hours, and only if you chose that. The look for updates happens at most once a day.
+- What has to happen now and then while the launcher is on screen uses the status bar’s minute (`StatusBar.onMinute`). That stands still in a book, where the turning of pages stands in for it (`Club.pageTurned`). `Nearby` sends one message every 5 minutes, `Together` asks those it knows at most every 10, and `Mailbox` looks at most every 30, or a minute after you did something others wait for. `Feeds` looks at most every 3 hours, and only if you chose that. The look for updates happens at most once a day. What you chose to look for when Wi-Fi is turned on (`WifiStart`) comes on top, once each time.
 - Only `system/Awake.kt` may hold a lock, and it always sets an end. A `postDelayed` stands still while the Nook sleeps, so a lock that doesn’t keep it awake is also released when the launcher leaves the screen.
 - Four things may keep the Nook awake, and only after you start them: downloads (until 15 minutes after the last progress), web access (15 minutes without use, or what you chose), a connected Book club member (the same) and installing an update (until 5 minutes after the last progress, and 9 for installing).
 - To measure, unplug the Nook for a night, then read `adb shell dumpsys batterystats`. It never sleeps fully on USB.

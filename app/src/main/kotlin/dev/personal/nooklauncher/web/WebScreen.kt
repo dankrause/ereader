@@ -12,7 +12,9 @@ import dev.personal.nooklauncher.MainActivity
 import dev.personal.nooklauncher.device.Stock
 import dev.personal.nooklauncher.pages.Tool
 import dev.personal.nooklauncher.pages.addText
+import dev.personal.nooklauncher.pages.offOn
 import dev.personal.nooklauncher.settings.SettingsPage
+import dev.personal.nooklauncher.settings.Words
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.MATCH
 import dev.personal.nooklauncher.ui.ON_OFF
@@ -55,6 +57,7 @@ class WebScreen(host: MainActivity, tool: Tool? = Tool.SETTINGS) : SettingsPage(
         }, ON_OFF))
         state = note(words)
         item(host.button("Choose network") { chooseNetwork() })
+        place("When it is turned on", Words.wifiStart(prefs.wifiUpdates, prefs.wifiClub, prefs.wifiFollows), START, size = Type.MEDIUM) { host.open(WifiStartScreen(host, tool)) }
     }
 
     private fun access() = host.column().apply {
@@ -122,5 +125,20 @@ class WebScreen(host: MainActivity, tool: Tool? = Tool.SETTINGS) : SettingsPage(
 
     private companion object {
         const val QR = 170f
+        const val START = 50f
+    }
+}
+
+/** What to look for at once when Wi-Fi is turned on. */
+class WifiStartScreen(host: MainActivity, tool: Tool? = Tool.SETTINGS) : SettingsPage(host, tool) {
+    override fun build(): View {
+        val screen = titled("When Wi-Fi is turned on")
+        screen.note("Looks at once for what is on here. A connection that only dropped and came back doesn’t count. If you turn Wi-Fi on in another app, it looks when you are back.", 18f)
+        fun choice(name: String, why: String, on: Boolean, set: (Boolean) -> Unit) =
+            screen.addView(host.offOn(name, why, on, set), host.size(-1f, -2f).margins(host, top = 18f))
+        choice("Updates", "Says when there is a new version. You still install it yourself.", prefs.wifiUpdates) { prefs.wifiUpdates = it }
+        choice("Book club", "Your clubs, the online mailbox and Nooks nearby, unless you turned them off.", prefs.wifiClub) { prefs.wifiClub = it }
+        choice("Lists you follow", "New books in catalogs, even if Catalogs looks “Only when I ask”.", prefs.wifiFollows) { prefs.wifiFollows = it }
+        return screen
     }
 }

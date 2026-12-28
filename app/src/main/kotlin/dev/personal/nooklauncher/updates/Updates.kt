@@ -28,8 +28,8 @@ import kotlin.math.abs
 import org.json.JSONException
 
 /**
- * New versions of the launcher and the status bar app, from the releases on GitHub. It looks at most once a day, while
- * the launcher is on screen, and only fetches and installs one after a tap. Belongs to the main thread, unless something
+ * New versions of the launcher and the status bar app, from the releases on GitHub. It looks at most once a day, or
+ * when Wi-Fi is turned on, while the launcher is on screen, and only fetches and installs one after a tap. Belongs to the main thread, unless something
  * says otherwise.
  */
 @SuppressLint("StaticFieldLeak") // the application context
