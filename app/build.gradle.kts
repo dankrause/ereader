@@ -13,8 +13,8 @@ android {
         // NOOK GlowLight Plus (BNRV510): Android 4.4.2, firmware frozen. Do not raise either of these.
         minSdk = 19
         targetSdk = 19
-        versionCode = 67
-        versionName = "2.5"
+        versionCode = 68
+        versionName = "2.6"
         // The NOOK's processor; Conscrypt brings native code for three others.
         ndk { abiFilters += "armeabi-v7a" }
         val own = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
