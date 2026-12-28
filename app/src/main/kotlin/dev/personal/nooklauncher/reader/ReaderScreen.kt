@@ -31,6 +31,8 @@ import dev.personal.nooklauncher.pages.backArrow
 import dev.personal.nooklauncher.pages.confirmButton
 import dev.personal.nooklauncher.pages.mainButton
 import dev.personal.nooklauncher.pages.text
+import dev.personal.nooklauncher.system.turnOnWifi
+import dev.personal.nooklauncher.system.wifiIsOn
 import dev.personal.nooklauncher.ui.GREY
 import dev.personal.nooklauncher.ui.LightStepper
 import dev.personal.nooklauncher.ui.MATCH
@@ -355,7 +357,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
 
     // ---------- what lies over the page ----------
 
-    private enum class Panel { NONE, GO_TO, TEXT, WORD, CHOOSE, MARK }
+    private enum class Panel { NONE, GO_TO, TEXT, WORD, CHOOSE, MARK, WIKIPEDIA }
 
     private var panel = Panel.NONE
 
@@ -705,7 +707,48 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         line.addView(host.button("Add note") { mark(range)?.let { new -> editNote(new) } }, weight(1f, host.dp(TARGET)).margins(host, left = 8f))
         line.addView(host.button("Find in book") { host.open(FindScreen(host, this@ReaderScreen, open, book ?: return@button, passage(range).take(MOST_FIND))) },
             weight(1f, host.dp(TARGET)).margins(host, left = 8f))
+        val wikipedia = host.button(WIKIPEDIA) {}
+        wikipedia.setOnClickListener { lookUp(range, wikipedia, this) }
+        line.addView(wikipedia, weight(1f, host.dp(TARGET)).margins(host, left = 8f))
         addView(line, host.size(-1f, TARGET).margins(host, top = 12f))
+    }
+
+    // ---------- Wikipedia ----------
+
+    /** What came of the last look, below the buttons. */
+    private var notice: View? = null
+
+    /** The button says that it is looking. The summary takes the panel's place when it is here; a problem goes below the buttons. */
+    private fun lookUp(range: IntRange, button: TextView, box: LinearLayout, wait: Boolean = false) {
+        if (button.text != WIKIPEDIA) return
+        button.update("Looking…")
+        val words = passage(range).replace('\n', ' ')
+        Wikipedia.look(host, words, wait) { found, problem ->
+            // Closed or replaced in the meantime.
+            if (!host.shows(this) || !button.isAttachedToWindow) return@look
+            if (found.isNotEmpty()) return@look showSummary(range, found)
+            button.update(WIKIPEDIA)
+            notice?.let { box.removeView(it) }
+            val line = host.row()
+            line.addView(host.text(problem ?: "Wikipedia has nothing for “${words.shortened()}”. Try fewer or other words.", Type.TEXT, 2), weight())
+            if (problem != null && !wifiIsOn(host)) line.addView(host.button("Turn on Wi-Fi") {
+                turnOnWifi(host)
+                lookUp(range, button, box, wait = true)
+            }, host.size(-2f, TARGET).margins(host, left = 12f))
+            line.minimumHeight = host.dp(TARGET)
+            notice = line
+            box.addView(line, host.size(-1f, -2f).margins(host, top = 10f))
+        }
+    }
+
+    private fun String.shortened() = if (length <= MOST_FIND) this else take(MOST_FIND).trimEnd() + "…"
+
+    private fun showSummary(range: IntRange, articles: List<Article>) {
+        panel = Panel.WIKIPEDIA
+        showNear(range, LOW) {
+            // The two change places, so that the way back is where the finger is.
+            addSummary(articles, { closeOver() }) { i -> showSummary(range, articles.toMutableList().also { it[0] = articles[i]; it[i] = articles[0] }) }
+        }
     }
 
     private fun mark(range: IntRange): Mark? {
@@ -773,6 +816,7 @@ class ReaderScreen(host: MainActivity, val path: String) : Screen(host) {
         const val STOCK_FONTS = 7
         const val MOST_MEANINGS = 4
         const val MOST_FIND = 60
+        const val WIKIPEDIA = "Wikipedia"
         /** Notes in the panel below or above a page. */
         const val MOST_VOICES = 4
         /** A word lower than this part of the page has its panel at the top. */
