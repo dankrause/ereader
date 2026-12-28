@@ -66,6 +66,8 @@ class Feed(
     /** What it says about itself, on one line. Few do. */
     val about: String = ""
 ) {
+    fun with(entries: List<Entry>) = Feed(url, title, entries, next, search, about)
+
     /** Some catalogs give each book a page of its own, with an entry for each edition. */
     fun singleBook(): Entry? {
         val first = entries.firstOrNull() ?: return null
@@ -92,7 +94,7 @@ object Opds {
     /** [discover]: the address was typed by hand, so when it is a web page, look for the catalog behind it. */
     fun open(context: Context, url: String, catalog: Catalog, discover: Boolean = false): Feed {
         val (at, body) = fetch(context, url, catalog)
-        parse(at, body)?.let { return it }
+        parse(at, body)?.let { return Links.usable(context, it, catalog) }
         if (discover) {
             val linked = Regex("<link[^>]+>").findAll(body).map { it.value }
                 .firstOrNull { "opds" in it && ("atom+xml" in it || "opds+json" in it) }
@@ -100,7 +102,7 @@ object Opds {
             for (guess in listOfNotNull(linked?.let { resolve(at, unescape(it)) }, at.substringBefore('?').trimEnd('/') + "/opds")) {
                 try {
                     val (there, page) = fetch(context, guess, catalog)
-                    parse(there, page)?.let { return it }
+                    parse(there, page)?.let { return Links.usable(context, it, catalog) }
                 } catch (e: Problem) {
                     // not there either
                 }
@@ -156,7 +158,7 @@ object Opds {
     private fun origin(url: String) = HttpUrl.parse(url)!!.let { it.scheme() + "://" + it.host() + ":" + it.port() }
 
     private fun fetch(context: Context, url: String, catalog: Catalog): Pair<String, String> =
-        Net.get(context, url, catalog, mapOf("Accept" to "application/opds+json;q=0.8, application/atom+xml, */*;q=0.5")).use { response ->
+        Net.get(context, url, catalog, mapOf("Accept" to Net.FEEDS)).use { response ->
             Net.check(response, catalog)
             val source = response.body()!!.source()
             if (source.request(MAX_PAGE)) throw Problem("This page is too large for the Nook.")

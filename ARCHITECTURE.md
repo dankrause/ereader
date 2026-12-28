@@ -61,6 +61,7 @@ The toolbar has, from left to right, Library, Wikipedia, Catalogs, the current b
 - When there are several EPUBs, the launcher picks the one that suits this Nook. “Get all” takes every book in view that you don’t have.
 - Downloads run one at a time into `NOOK/My Files` and never overwrite. A broken one is tried 4 times and goes on where it stopped; without Wi-Fi it waits up to a minute.
 - Below its name, a catalog shows what it says about itself, once you have opened it. Most say nothing, and then their site shows.
+- Lines that lead to no catalog are left out before the page shows. Links to other websites are asked with `HEAD` for their MIME type, up to 6 at once; those to the catalog’s own server are believed, or every book would cost a request.
 - Books you already have can be left out of lists and searches. Books you get stay in the list until you open it again.
 - Catalog passwords are kept unencrypted in the launcher’s private settings, and go only to the catalog’s own server.
 

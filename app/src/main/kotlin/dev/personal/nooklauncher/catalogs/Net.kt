@@ -64,6 +64,16 @@ object Net {
         }
     }
 
+    /** The code and the MIME type of what is at an address, without the thing itself. Never with a login. */
+    fun kind(context: Context, url: String, method: String): Pair<Int, String?> {
+        val address = HttpUrl.parse(url) ?: throw Problem("This address can’t be opened: $url")
+        if (!online(context)) throw Problem("The Nook is not connected to Wi-Fi.")
+        val request = Request.Builder().url(address).header("User-Agent", AGENT).header("Accept", FEEDS).method(method, null).build()
+        // It shares the connections of the other one.
+        val brief = client(context).newBuilder().callTimeout(KIND_S, TimeUnit.SECONDS).build()
+        return brief.newCall(request).execute().use { Pair(it.code(), it.header("Content-Type")) }
+    }
+
     /** For anything but reading a page: the book club's mailbox. Follows no login. */
     fun send(context: Context, request: Request.Builder): Response {
         if (!online(context)) throw Problem("The Nook is not connected to Wi-Fi.")
@@ -203,6 +213,9 @@ object Net {
         return out.toString()
     }
 
+    /** What we ask servers for. */
+    const val FEEDS = "application/opds+json;q=0.8, application/atom+xml, */*;q=0.5"
+    private const val KIND_S = 8L
     private const val FAST_MS = 30_000L
     private const val BEGIN = "-----BEGIN CERTIFICATE-----"
     private const val END = "-----END CERTIFICATE-----"

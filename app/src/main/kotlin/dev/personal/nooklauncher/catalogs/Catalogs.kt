@@ -5,6 +5,7 @@ import dev.personal.nooklauncher.Prefs
 import dev.personal.nooklauncher.books.Book
 import dev.personal.nooklauncher.books.fold
 import dev.personal.nooklauncher.books.foldTitle
+import okhttp3.HttpUrl
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -62,6 +63,9 @@ class Catalogs(context: Context) {
     private fun abouts() = prefs.catalogsAbout?.let { JSONObject(it) } ?: JSONObject()
 
     companion object {
+        /** The server of an address, without a port or "www". */
+        fun host(url: String) = HttpUrl.parse(url)?.host().orEmpty().removePrefix("www.")
+
         /** "manybooks.net" for "https://www.manybooks.net/opds". */
         fun site(url: String) = url.substringAfter("://").substringBefore('/').substringAfterLast('@').removePrefix("www.")
 

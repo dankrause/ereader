@@ -63,6 +63,30 @@ class CatalogTest {
         assertEquals("https://c.org/", Opds.resolve("https://a.org/x", "https://c.org"))
     }
 
+    /** What these addresses answered on 2026-12-28. Gutenberg calls all of them a catalog. */
+    @Test fun onlyLinksToCatalogsShow() {
+        assertEquals("Facebook", false, Links.isCatalog(200, "text/html; charset=\"utf-8\""))
+        assertEquals("Bluesky", false, Links.isCatalog(404, "text/html"))
+        assertEquals("Gutenberg", true, Links.isCatalog(200, "application/atom+xml; charset=UTF-8"))
+        assertEquals("ManyBooks", true, Links.isCatalog(200, "application/xml"))
+        assertEquals("OPDS 2", true, Links.isCatalog(200, "application/opds+json"))
+        assertEquals("a blog", false, Links.isCatalog(200, "application/rss+xml"))
+        assertNull("it wants a login first", Links.isCatalog(401, "application/xhtml+xml"))
+        assertNull(Links.isCatalog(200, null))
+    }
+
+    @Test fun onlyOtherWebsitesAreAsked() {
+        assertTrue(Links.isElsewhere("https://www.facebook.com/gutenberg.new", "https://www.gutenberg.org/ebooks.opds/"))
+        assertTrue(!Links.isElsewhere("https://www.gutenberg.org/ebooks/1.opds", "https://gutenberg.org/ebooks.opds/"))
+        assertTrue("the page came from elsewhere", !Links.isElsewhere("https://b.org/2", "https://b.org/1", "https://a.org/"))
+    }
+
+    @Test fun aLineThatLeadsNowhereGoes() {
+        assertTrue(!Links.leadsSomewhere(Entry("See also: en.wikipedia")))
+        assertTrue(Links.leadsSomewhere(Entry("Popular", page = "https://a.org/popular")))
+        assertTrue("a book only for sale", Links.leadsSomewhere(entry("Emma", "Jane Austen")))
+    }
+
     /** The example of RFC 2069, as corrected in its errata. */
     @Test fun digestLogin() {
         val catalog = Catalog("", "", "Mufasa", "CircleOfLife")
